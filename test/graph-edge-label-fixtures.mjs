@@ -41,3 +41,37 @@ export function ahoLabelFrames() {
         };
     });
 }
+
+// Initial trie and first visible failure link for the site's dense dictionary.
+export function denseAhoLabelFrames() {
+    const words = ['aaaa', 'baaa', 'caba', 'dabc'];
+    const nodes = [{ id: '0', label: '∅' }], layout = [{ nodeId: '0', x: 1.5, y: 0 }], edges = [];
+    for (const [x, word] of words.entries()) {
+        for (const [depth, label] of [...word].entries()) {
+            const id = String(nodes.length);
+            nodes.push({ id, label: word.slice(0, depth + 1) + (depth === 3 ? ' •' : '') });
+            layout.push({ nodeId: id, x, y: depth + 1 });
+            edges.push({ id: 'next:' + id, from: depth === 0 ? '0' : String(Number(id) - 1), to: id, label, directed: true });
+        }
+    }
+    const failures = [[2, 1], [3, 2], [4, 3], [6, 1], [7, 2], [8, 3], [10, 1], [11, 5], [12, 6], [14, 1], [15, 5], [16, 9]];
+    for (const [from, to] of failures) edges.push({ id: 'fail:' + from, from: String(from), to: String(to), directed: true });
+    const trace = createGraphTrace({ nodes, edges }, { layout });
+    trace.start();
+    const marks = active => ({
+        nodes: nodes.map(node => ({ id: node.id, role: node.id === active ? 'active' : node.label.endsWith(' •') ? 'terminal' : null })),
+        edges: failures.map(([from]) => ({ id: 'fail:' + from, role: active === '3' && from === 4 ? 'active' : 'fallback' }))
+    });
+    return [trace.mark(marks('0')), trace.mark(marks('3'))];
+}
+
+export const denseAhoRendererOptions = {
+    theme: 'light', nodeRadius: 19, nodeCaptions: 'hidden',
+    colors: { background: '#fff', text: '#20283a', edge: '#52647a', active: '#ae6700' },
+    roleColors: { terminal: '#9bd5c7', fallback: '#7862b8' },
+    edgeBend: ({ edge }) => edge.id.startsWith('fail:') ? 24 : undefined,
+    drawEdge({ view, drawStroke, drawArrow }) {
+        drawStroke(view.edge.id.startsWith('fail:') ? { dash: [5, 4] } : undefined);
+        drawArrow();
+    }
+};

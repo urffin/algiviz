@@ -360,6 +360,7 @@ export interface GraphRendererOptions<E = unknown> {
     readonly edgeLabels?: {
         readonly placement: "auto";
         readonly preferredSide?: "left" | "right" | undefined;
+        readonly fallback?: "callout" | undefined;
     } | undefined;
     readonly topologyTransitions?: boolean | undefined;
 }
@@ -435,6 +436,17 @@ other side and nearby positions. It checks measured text against strokes,
 arrowheads, nodes, previously placed labels and the drawing bounds. A label with
 no suitable position is skipped. Edge labels are placed before node captions.
 Omitting the option preserves the established placement and paint order.
+
+#### Fallback callouts
+
+Since 1.11.0, set `edgeLabels: { placement: "auto", fallback: "callout" }` to show an edge
+label in a padded box connected to the edge when regular placement fails.
+Regular labels keep their positions. Callouts reserve space clear of nodes,
+arrowheads, and the labels already placed. The leader is anchored to the
+rendered curve and uses the edge color. A callout may cover part of an edge
+shaft with the palette background. A label is omitted when it has no usable
+text metrics or no callout fits. With `fallback` omitted, automatic
+placement omits these labels as before.
 
 ### Node radius
 

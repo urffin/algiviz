@@ -5,6 +5,8 @@ type Curve = readonly [Point, Point, Point, Point];
 type Box = { left: number; top: number; right: number; bottom: number };
 interface Cell extends Box { width: number; height: number }
 export interface CaptionPaint extends Box { text: string; x: number; y: number; presence: number }
+type Leader = readonly [Point, Point];
+interface EdgeLabelPaint extends CaptionPaint { leader?: Leader }
 
 function finite(value: number): number {
     if (!Number.isFinite(value)) throw new RangeError("Graph caption geometry is not representable");
@@ -45,7 +47,7 @@ function curveHits(area: Box, curve: Curve, depth = 0): boolean {
     return curveHits(area, [a, ab, abc, center], depth + 1) || curveHits(area, [center, bcd, cd, d], depth + 1);
 }
 
-type TextEdge = GraphEdgePaint & { text: string };
+type TextEdge = GraphEdgePaint & { text: string; callout?: EdgeLabelPaint };
 type TextNode = GraphNodePaint & { text: string };
 
 function tangentAt([a, b, c, d]: Curve, t: number) {
@@ -60,10 +62,68 @@ function tangentAt([a, b, c, d]: Curve, t: number) {
     return length > 0 ? { point: mix(start, end), nx: y / length, ny: -x / length } : undefined;
 }
 
+function circleHits(b: Box, center: Point, radius: number): boolean {
+    return Math.hypot(Math.max(b.left - center.x, 0, center.x - b.right),
+        Math.max(b.top - center.y, 0, center.y - b.bottom)) <= radius;
+}
+
+function leaderHits([a, b]: Leader, area: Box): boolean {
+    return curveHits(area, [a, a, b, b]);
+}
+
+function callout(edge: TextEdge, ink: Cell, width: number, height: number, occupied: readonly Box[],
+    nodes: readonly TextNode[], radius: number, leaders: readonly Leader[], preferred: number): EdgeLabelPaint | undefined {
+    const halfWidth = ink.width / 2 + 3, halfHeight = ink.height / 2 + 2;
+    const minX = halfWidth + 4, minY = halfHeight + 4;
+    const maxX = width - minX, maxY = height - minY;
+    if (maxX < minX || maxY < minY) return undefined;
+    const [a, b, c, d] = edge.curve, ab = middle(a, b), bc = middle(b, c), cd = middle(c, d);
+    const midpoint = middle(middle(ab, bc), middle(bc, cd));
+
+    function place(x: number, y: number, anchor: Point): EdgeLabelPaint | undefined {
+        if (x < minX || x > maxX || y < minY || y > maxY) return undefined;
+        const badge = box(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight);
+        const clearance = expand(badge, 2);
+        if (nodes.some(node => circleHits(badge, node.point, radius + 2)) ||
+            occupied.some(other => overlaps(clearance, other)) ||
+            leaders.some(leader => leaderHits(leader, clearance))) return undefined;
+        const dx = x - anchor.x, dy = y - anchor.y;
+        const inset = Math.min(halfWidth / Math.abs(dx), halfHeight / Math.abs(dy));
+        if (inset >= 1) return undefined;
+        const leader: Leader = [anchor, { x: x - inset * dx, y: y - inset * dy }];
+        if (occupied.some(other => leaderHits(leader, expand(other, 1)))) return undefined;
+        return { ...badge, x: badge.left + 3 - ink.left, y: badge.top + 2 - ink.top,
+            text: edge.text, presence: edge.presence, leader };
+    }
+
+    // Search the sides of the route first, then a bounded grid for more crowded layouts.
+    for (const gap of [7, 14, 22, 32]) for (const t of [.5, .4, .6, .3, .7]) {
+        const along = tangentAt(edge.curve, t);
+        if (!along) continue;
+        const { point, nx, ny } = along;
+        const distance = Math.abs(nx) * halfWidth + Math.abs(ny) * halfHeight + gap;
+        for (const side of [preferred, -preferred]) {
+            const label = place(point.x + nx * distance * side, point.y + ny * distance * side, point);
+            if (label) return label;
+        }
+    }
+    let closest = Infinity, result: EdgeLabelPaint | undefined;
+    for (let row = 0; row <= 16; row++) for (let column = 0; column <= 16; column++) {
+        const x = minX + (maxX - minX) * (column / 16);
+        const y = minY + (maxY - minY) * (row / 16);
+        const distance = Math.hypot(x - midpoint.x, y - midpoint.y);
+        if (distance >= closest) continue;
+        const label = place(x, y, midpoint);
+        if (label) { closest = distance; result = label; }
+    }
+    return result;
+}
+
 /** Place horizontal labels against the actual visible curves in logical pixels. */
 export function graphEdgeLabels(ctx: CanvasRenderingContext2D, nodes: readonly TextNode[], edges: readonly TextEdge[],
-    radius: number, width: number, height: number, preferredSide: "left" | "right"): ReadonlyMap<TextEdge, CaptionPaint> {
-    const placed = new Map<TextEdge, CaptionPaint>();
+    radius: number, width: number, height: number, preferredSide: "left" | "right",
+    useCallouts: boolean): ReadonlyMap<TextEdge, EdgeLabelPaint> {
+    const placed = new Map<TextEdge, EdgeLabelPaint>();
     const strokes = edges.filter(edge => edge.presence > 0);
     if (!strokes.some(edge => edge.text)) return placed;
     const visibleNodes = nodes.filter(node => node.presence > 0);
@@ -99,8 +159,7 @@ export function graphEdgeLabels(ctx: CanvasRenderingContext2D, nodes: readonly T
                     const x = point.x + nx * distance, y = point.y + ny * distance;
                     const b = box(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight);
                     if (b.left < 4 || b.top < 4 || b.right > width - 4 || b.bottom > height - 4) continue;
-                    if (visibleNodes.some(node => Math.hypot(Math.max(b.left - node.point.x, 0, node.point.x - b.right),
-                        Math.max(b.top - node.point.y, 0, node.point.y - b.bottom)) <= radius + 2)) continue;
+                    if (visibleNodes.some(node => circleHits(b, node.point, radius + 2))) continue;
                     const clearance = expand(b, 2);
                     if (occupied.some(other => overlaps(clearance, other))) continue;
                     // Reserve the maximum stroke width so role changes do not move a label.
@@ -115,6 +174,20 @@ export function graphEdgeLabels(ctx: CanvasRenderingContext2D, nodes: readonly T
         if (label) {
             placed.set(edge, label);
             occupied.push(label);
+        }
+    }
+    if (useCallouts) {
+        const leaders: Leader[] = [];
+        for (const edge of strokes) {
+            if (!edge.text || placed.has(edge)) continue;
+            const ink = measure(edge.text);
+            if (!ink) continue;
+            const label = callout(edge, ink, width, height, occupied, visibleNodes, radius, leaders, preferred);
+            if (label?.leader) {
+                placed.set(edge, label);
+                occupied.push(label);
+                leaders.push(label.leader);
+            }
         }
     }
     return placed;
@@ -135,8 +208,14 @@ export function graphCaptions(ctx: CanvasRenderingContext2D,
         rectangles.push(box(node.point.x + c.left, node.point.y + c.top, node.point.x + c.right, node.point.y + c.bottom));
     }
     const strokes = edges.filter(e => e.presence > 0);
+    const leaders: Leader[] = [];
     for (const edge of strokes) {
         if (edge.arrow.length) rectangles.push(bounds(edge.arrow));
+        if (edge.callout?.leader) {
+            rectangles.push(edge.callout);
+            leaders.push(edge.callout.leader);
+            continue;
+        }
         if (edge.text) {
             const c = cell(ctx, edge.text); if (!c) return [];
             rectangles.push(box(edge.label.x + c.left, edge.label.y + c.top, edge.label.x + c.right, edge.label.y + c.bottom));
@@ -157,6 +236,7 @@ export function graphCaptions(ctx: CanvasRenderingContext2D,
             if (circles.some(n => Math.hypot(Math.max(b.left - n.point.x, 0, n.point.x - b.right),
                 Math.max(b.top - n.point.y, 0, n.point.y - b.bottom)) <= radius + 2)) continue;
             if (rectangles.some(r => overlaps(safe, r))) continue;
+            if (leaders.some(leader => leaderHits(leader, safe))) continue;
             if (strokes.some(e => curveHits(expand(b, 2 + (e.view.result || e.view.role === "active" ? 3 : 1.5) / 2), e.curve))) continue;
             output.push({ ...b, text, x: finite(b.left + 4 - c.left), y: finite(b.top + 2 - c.top), presence: node.presence });
             rectangles.push(b); break;

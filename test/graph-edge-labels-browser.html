@@ -5,12 +5,13 @@
 <h1>Graph edge labels on Canvas</h1>
 <pre id="report" role="status">Running…</pre>
 <script type="importmap">
-{"imports":{"@grundyjs/algiviz/graph":"../dist/graph/index.js","@grundyjs/algiviz/canvas/graph":"../dist/canvas/graph.js","@grundyjs/algiviz/playback":"../dist/playback/index.js"}}
+{"imports":{"@grundyjs/algiviz/graph":"../dist/graph/index.js","@grundyjs/algiviz/canvas/graph":"../dist/canvas/graph.js","@grundyjs/algiviz/playback":"../dist/playback/index.js","@grundyjs/algiviz/player":"../dist/player/index.js"}}
 </script>
 <script type="module">
 import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';
 import { createTimeline } from '@grundyjs/algiviz/playback';
-import { ahoLabelFrames } from './graph-edge-label-fixtures.mjs';
+import { Player } from '@grundyjs/algiviz/player';
+import { ahoLabelFrames, denseAhoLabelFrames, denseAhoRendererOptions } from './graph-edge-label-fixtures.mjs';
 
 const checks = [];
 function check(condition, name) {
@@ -28,7 +29,7 @@ function surface(width, height, dpr) {
         if (args.length === 3) calls.push(args);
         fillText.apply(this, args);
     };
-    return { ctx, calls, pixels: () => ctx.getImageData(0, 0, canvas.width, canvas.height).data };
+    return { canvas, ctx, calls, pixels: () => ctx.getImageData(0, 0, canvas.width, canvas.height).data };
 }
 const same = (a, b) => a.every((value, i) => value === b[i]);
 const report = document.querySelector('#report');
@@ -66,6 +67,62 @@ try {
             }
             check(changed > 0 && !overlap, label + ' / label pixels clear of existing strokes, arrows and nodes');
         }
+    }
+    const dense = denseAhoLabelFrames();
+    const options = { ...denseAhoRendererOptions, edgeLabels: { placement: 'auto' } };
+    const ordinary = createGraphRenderer(options);
+    const callouts = createGraphRenderer({ ...options, edgeLabels: { placement: 'auto', fallback: 'callout' } });
+    const expected = dense[0].state.graph.edges.flatMap(edge => edge.label ? [edge.label] : []).sort();
+    const reference = new URLSearchParams(location.search).has('reference')
+        ? (await import('../reference/dist/canvas/graph.js')).createGraphRenderer : undefined;
+    for (const [width, height, dpr] of [[280, 420, 2], [334, 420, 1]]) {
+        const size = { width, height };
+        const target = surface(width, height, dpr);
+        target.canvas.style.width = width + 'px';
+        target.canvas.style.height = height + 'px';
+        const host = document.createElement('section');
+        host.append(target.canvas);
+        document.body.append(host);
+        const player = new Player(host, { autoHide: false, viewport: target.canvas, stepHistory: () => dense,
+            stepDurationMs: 100, finalHoldMs: 50, render(frame) {
+                target.calls.length = 0;
+                callouts.render(target.ctx, frame, size);
+            }
+        });
+        player.start();
+        const initial = target.pixels();
+        const slider = host.querySelector('input[type="range"]');
+        function seek(value) {
+            slider.value = String(value);
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        function checkFrame(index) {
+            const frame = player.frame, stock = surface(width, height, dpr);
+            ordinary.render(stock.ctx, frame, size);
+            check(frame.event === dense[index].event &&
+                JSON.stringify(target.calls.map(([text]) => text).sort()) === JSON.stringify(expected),
+                width + 'px / ' + target.calls.length + '/16 labels, auto only ' + stock.calls.length + '/16, step ' + index);
+            check(stock.calls.every((label, i) => JSON.stringify(label) === JSON.stringify(target.calls[i])),
+                width + 'px / existing labels retain their positions');
+            if (reference) {
+                const legacy = surface(width, height, dpr);
+                reference(options).render(legacy.ctx, frame, size);
+                check(same(stock.pixels(), legacy.pixels()), width + 'px / default auto pixels match 1.10.0, step ' + index);
+                const noOption = { ...denseAhoRendererOptions };
+                const plain = surface(width, height, dpr), plainLegacy = surface(width, height, dpr);
+                createGraphRenderer(noOption).render(plain.ctx, frame, size);
+                reference(noOption).render(plainLegacy.ctx, frame, size);
+                check(same(plain.pixels(), plainLegacy.pixels()), width + 'px / legacy labels match 1.10.0, step ' + index);
+            }
+        }
+        checkFrame(0);
+        seek(45);
+        const active = target.pixels();
+        checkFrame(1);
+        seek(0);
+        check(same(target.pixels(), initial), width + 'px / seek restores the initial bitmap');
+        seek(45);
+        check(same(target.pixels(), active), width + 'px / seek restores the highlighted failure link bitmap');
     }
     report.textContent = checks.length + ' checks passed\n' + checks.join('\n');
 } catch (error) {

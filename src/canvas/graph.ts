@@ -38,6 +38,7 @@ export interface GraphRendererOptions<E = unknown> {
     readonly edgeLabels?: {
         readonly placement: "auto";
         readonly preferredSide?: "left" | "right" | undefined;
+        readonly fallback?: "callout" | undefined;
     } | undefined;
     readonly topologyTransitions?: boolean | undefined;
     readonly drawEdge?: GraphEdgeDrawer<E> | undefined;
@@ -94,13 +95,17 @@ export function createGraphRenderer<E>(options: GraphRendererOptions<E>): GraphR
         throw new TypeError("Graph node captions must be auto or hidden");
     const captionsHidden = fields.nodeCaptions === "hidden";
     let edgeLabelSide: "left" | "right" | undefined;
+    let edgeLabelCallouts = false;
     if (fields.edgeLabels !== undefined) {
-        const labels = record(fields.edgeLabels, ["placement", "preferredSide"], ["placement"]);
+        const labels = record(fields.edgeLabels, ["placement", "preferredSide", "fallback"], ["placement"]);
         if (labels.placement !== "auto") throw new TypeError("Graph edge label placement must be auto");
         const side = labels.preferredSide;
         if (side !== undefined && side !== "left" && side !== "right")
             throw new TypeError("Graph edge label preferred side must be left or right");
+        if (labels.fallback !== undefined && labels.fallback !== "callout")
+            throw new TypeError("Graph edge label fallback must be callout");
         edgeLabelSide = side ?? "left";
+        edgeLabelCallouts = labels.fallback === "callout";
     }
     const topology = Object.getOwnPropertyDescriptor(options, "topologyTransitions");
     if (topology && (!("value" in topology) || (topology.value !== undefined && typeof topology.value !== "boolean"))) {
@@ -168,9 +173,10 @@ export function createGraphRenderer<E>(options: GraphRendererOptions<E>): GraphR
                     if ("wordSpacing" in ctx) ctx.wordSpacing = "0px";
                     if ("textRendering" in ctx) ctx.textRendering = "auto";
                     const labels = edgeLabelSide === undefined ? undefined
-                        : graphEdgeLabels(ctx, nodes, edges, geometry.radius, width, height, edgeLabelSide);
+                        : graphEdgeLabels(ctx, nodes, edges, geometry.radius, width, height, edgeLabelSide, edgeLabelCallouts);
                     const captions = captionsHidden ? [] : graphCaptions(ctx, nodes, labels === undefined ? edges : edges.map(edge => {
                         const label = labels.get(edge);
+                        if (label?.leader) return { ...edge, label, callout: label };
                         return label ? { ...edge, label } : { ...edge, text: "" };
                     }), geometry.radius, width, height);
                     if (topologyTransitions) ctx.clearRect(0, 0, width, height);
@@ -219,9 +225,21 @@ export function createGraphRenderer<E>(options: GraphRendererOptions<E>): GraphR
                         }
                         if (!labels && edge.text) { ctx.fillStyle = colors.text; ctx.fillText(edge.text, edge.label.x, edge.label.y); }
                     }
-                    if (labels) for (const label of labels.values()) {
-                        ctx.globalAlpha = label.presence; ctx.fillStyle = colors.text;
-                        ctx.fillText(label.text, label.x, label.y);
+                    if (labels) {
+                        if (edgeLabelCallouts) for (const [edge, label] of labels) {
+                            if (!label.leader) continue;
+                            const [from, to] = label.leader;
+                            ctx.globalAlpha = label.presence; ctx.strokeStyle = color(edge.view, "edge"); ctx.lineWidth = 1;
+                            ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+                        }
+                        for (const label of labels.values()) {
+                            ctx.globalAlpha = label.presence;
+                            if (label.leader) {
+                                ctx.fillStyle = colors.background;
+                                ctx.fillRect(label.left, label.top, label.right - label.left, label.bottom - label.top);
+                            }
+                            ctx.fillStyle = colors.text; ctx.fillText(label.text, label.x, label.y);
+                        }
                     }
                     for (const node of nodes) {
                         ctx.globalAlpha = node.presence; ctx.fillStyle = node.color;

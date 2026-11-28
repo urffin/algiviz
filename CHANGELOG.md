@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.0
+
+- Add `edgeLabels.fallback: "callout"` to `/canvas/graph`. With automatic
+  placement enabled, a missed label can appear in a box connected to its
+  edge. Already placed labels keep their positions.
+- Omitting `fallback` preserves the 1.10.0 label rendering.
+
+[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.11.md).
+
 ## 1.10.0
 
 - Add `nodeRadius` to `/canvas/graph` and `/canvas/tree` for a preferred node

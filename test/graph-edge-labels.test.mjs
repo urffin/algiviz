@@ -4,7 +4,7 @@ import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';
 import { createGraphTrace } from '@grundyjs/algiviz/graph';
 import { createTimeline } from '@grundyjs/algiviz/playback';
 import { recording } from './graph-canvas-context.mjs';
-import { ahoLabelFrames } from './graph-edge-label-fixtures.mjs';
+import { ahoLabelFrames, denseAhoLabelFrames, denseAhoRendererOptions } from './graph-edge-label-fixtures.mjs';
 import { graphTopologySteps } from './graph-topology-fixture.mjs';
 
 const labelCalls = target => target.calls('fillText').filter(call => call.args.length === 3);
@@ -13,6 +13,33 @@ function draw(renderer, frame, width = 390, height = 310) {
     renderer.render(target.ctx, frame, { width, height });
     return target;
 }
+
+test('callouts restore the dense Aho–Corasick labels while preserving successful auto placements', () => {
+    const options = { ...denseAhoRendererOptions, edgeLabels: { placement: 'auto' } };
+    const ordinary = createGraphRenderer(options);
+    const fallback = createGraphRenderer({ ...options, edgeLabels: { placement: 'auto', fallback: 'callout' } });
+    const [start, active] = denseAhoLabelFrames();
+    const timeline = createTimeline([start, active], { stepDurationMs: 100, finalHoldMs: 50 });
+    const expected = start.state.graph.edges.flatMap(edge => edge.label ? [edge.label] : []).sort();
+    const at = time => draw(fallback, timeline.sample(time), 280, 420);
+    const startDrawing = at(0), activeDrawing = at(45);
+    for (const [time, drawing] of [[0, startDrawing], [45, activeDrawing]]) {
+        const original = labelCalls(draw(ordinary, timeline.sample(time), 280, 420));
+        const labels = labelCalls(drawing);
+        assert.ok(original.length < 16);
+        assert.deepEqual(labels.slice(0, original.length).map(c => c.args), original.map(c => c.args));
+        assert.deepEqual(labels.map(c => c.args[0]).sort(), expected);
+        const badges = drawing.calls('fillRect').slice(1).map(c => c.args);
+        assert.equal(badges.length, 16 - original.length);
+        for (const [x, y, width, height] of badges) {
+            assert.ok(x >= 4 && y >= 4 && x + width <= 276 && y + height <= 416);
+        }
+    }
+    assert.deepEqual(at(0).commands, startDrawing.commands);
+    assert.deepEqual(at(45).commands, activeDrawing.commands);
+    assert.equal(labelCalls(draw(fallback, timeline.sample(0), 10, 10)).length, 0);
+    assert.throws(() => createGraphRenderer({ ...options, edgeLabels: { placement: 'auto', fallback: 'force' } }), TypeError);
+});
 
 test('Aho–Corasick labels stay visible and at the same positions across fallback highlighting and seek', () => {
     for (const { name, start, fallback, labelCount } of ahoLabelFrames()) {

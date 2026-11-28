@@ -1,9 +1,8 @@
 # Support matrix
 
-**Version 1.10.0** has sixteen independent ESM entry points.
-The new graph and tree drawing callbacks run synchronously in the existing
-2D Canvas host.
-[Current API](current-api.md) · [Release notes](release-1.10.md).
+**Version 1.11.0** has sixteen independent ESM entry points.
+Fallback edge label placement uses the existing 2D Canvas text metrics.
+[Current API](current-api.md) · [Release notes](release-1.11.md).
 
 ## Current support boundary
 

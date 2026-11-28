@@ -54,6 +54,9 @@ export function checkGraphCanvasTypes(host: HTMLElement, canvas: HTMLCanvasEleme
     createGraphRenderer({ theme: 'light', topologyTransitions: undefined });
     createGraphRenderer({ theme: 'light', topologyTransitions: false });
     createGraphRenderer({ theme: 'light', edgeLabels: { placement: 'auto', preferredSide: 'right' } });
+    createGraphRenderer({ theme: 'light', edgeLabels: { placement: 'auto', fallback: 'callout' } });
+    // @ts-expect-error The fallback mode must be callout.
+    createGraphRenderer({ theme: 'light', edgeLabels: { placement: 'auto', fallback: 'force' } });
     createGraphRenderer({ theme: 'light', edgeLabels: { placement: 'auto', preferredSide: undefined } });
     // @ts-expect-error The current placement is selected by omitting the option.
     createGraphRenderer({ theme: 'light', edgeLabels: { placement: 'legacy' } });
