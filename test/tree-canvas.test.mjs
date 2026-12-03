@@ -113,6 +113,29 @@ test('tree Canvas text: state captions, current clear, no payload coercion, labe
     const odd=structuredClone(f.start);odd.tree.nodes[0].label='a\n\t b';odd.nodeCaptions[0].text='   ';
     assert.ok(draw(endpoint(odd)).calls('fillText').some(c=>c.args[0]==='a  b'));
 });
+
+test('tree Canvas: nodeLabelFont is captured and applies to primary text only', () => {
+    const frame = endpoint(states('ordered').start);
+    const options = { theme: 'light', nodeLabelFont: '650 18px monospace' };
+    const custom = createTreeRenderer(options);
+    options.nodeLabelFont = '24px serif';
+    const env = draw(frame, custom, 960, 480, { width: 960, height: 480 });
+    const painted = env.calls('fillText');
+    assert.ok(painted.some(call => call.args.length === 4));
+    assert.ok(painted.some(call => call.args[0] === 'L'));
+    assert.ok(painted.some(call => call.args[0] === 'end'));
+    for (const call of painted) {
+        const font = call.args.length === 4 ? '650 18px monospace' : '12px sans-serif';
+        assert.equal(call.state.font, font);
+        assert.ok(env.calls('measureText').some(metric => metric.args[0] === call.args[0] && metric.state.font === font));
+    }
+    assert.equal(env.state.font, 'italic 30px serif');
+    assert.deepEqual(draw(frame, renderer({ nodeLabelFont: undefined })).commands, draw(frame).commands);
+    assert.deepEqual(draw(frame, renderer({ nodeLabelFont: '12px sans-serif' })).commands, draw(frame).commands);
+    for (const nodeLabelFont of [null, 18, '', ' \t ']) {
+        assert.throws(() => renderer({ nodeLabelFont }), TypeError);
+    }
+});
 test('tree Canvas custom gaps: an empty stub cannot turn back inside its own parent circle',()=>{
     const input={kind:'binary',rootId:'R',nodes:[{id:'R',label:''},{id:'B',label:''}],links:[{id:'l',parentId:'R',childId:'B',slot:'right'}]};
     const t=createTreeTrace(input,{layout:[{nodeId:'R',x:0,y:0},{nodeId:'B',x:0,y:27}]});

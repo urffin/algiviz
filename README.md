@@ -25,12 +25,11 @@ Use it for educational demos, interactive articles and algorithm walkthroughs.
 Algorithms and layouts belong to your application; AlgiViz provides the playback
 and rendering API.
 
-Version **1.11.0** adds optional `edgeLabels.fallback: "callout"` to
-`/canvas/graph`. When automatic placement misses an edge label, the
-renderer can place it in a box with a leader to the edge. Labels already
-placed keep their positions.
-[Graph Canvas reference](https://github.com/urffin/algiviz/blob/master/docs/graph-api.md#fallback-callouts) ·
-[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.11.md) ·
+Version **1.12.0** adds optional `nodeLabelFont` to `/canvas/tree`.
+The renderer uses the same custom Canvas font to measure and draw text
+inside tree nodes.
+[Tree Canvas reference](https://github.com/urffin/algiviz/blob/master/docs/tree-canvas-api.md#node-label-font) ·
+[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.12.md) ·
 [Current API](https://github.com/urffin/algiviz/blob/master/docs/current-api.md)
 
 ## Install
@@ -40,7 +39,7 @@ npm install @grundyjs/algiviz
 ```
 
 The package uses ESM subpath imports. There is no root entry point or CommonJS
-build. Version 1.11.0 provides 16 entry points:
+build. Version 1.12.0 provides 16 entry points:
 `/player`, `/playback`, `/scene`, `/array`, `/canvas`, `/canvas/viewport`,
 `/worker`, `/worker/runtime`, `/graph`, `/canvas/graph`, `/tree`, `/canvas/tree`,
 `/grid`, `/canvas/grid`, `/list` and `/canvas/list`.
@@ -81,7 +80,7 @@ plain states/pre → createArrayPlayer → standard Player → scenes/interpolat
 | [`/graph`](https://github.com/urffin/algiviz/blob/master/docs/graph-api.md) | Graph traces, marks, captions, results and scene projection. Dynamic edits since 1.5.0 | 1.1.0 |
 | [`/canvas/graph`](https://github.com/urffin/algiviz/blob/master/docs/graph-api.md) | Arrows, topology transitions and edge labels with optional callouts since 1.11.0 | 1.1.0 |
 | [`/tree`](https://github.com/urffin/algiviz/blob/master/docs/tree-api.md) | Ordered/binary traces, atomic topology edits and scene projection | 1.2.0 |
-| [`/canvas/tree`](https://github.com/urffin/algiviz/blob/master/docs/tree-canvas-api.md) | Explicit layout, binary slots and captions. Configurable radius, node drawing and double outlines since 1.10.0 | 1.2.0 |
+| [`/canvas/tree`](https://github.com/urffin/algiviz/blob/master/docs/tree-canvas-api.md) | Explicit layout, binary slots, double outlines and configurable node label font since 1.12.0 | 1.2.0 |
 | [`/grid`](https://github.com/urffin/algiviz/blob/master/docs/grid-api.md) | Dense grids, atomic operations, marks, result/path and scene | 1.3.0 |
 | [`/canvas/grid`](https://github.com/urffin/algiviz/blob/master/docs/grid-canvas-api.md) | Regular cells, values/captions, green results and paths | 1.3.0 |
 | [`/list`](https://github.com/urffin/algiviz/blob/master/docs/list-api.md) | Singly linked lists with stable node and slot IDs, atomic edits and results | 1.4.0 |

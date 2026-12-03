@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.0
+
+- Add `nodeLabelFont` to `/canvas/tree` to measure and draw text inside tree
+  nodes with a custom Canvas font. Node captions and link labels keep their
+  existing font. Omitting the option preserves the default rendering.
+
+[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.12.md).
+
 ## 1.11.0
 
 - Add `edgeLabels.fallback: "callout"` to `/canvas/graph`. With automatic

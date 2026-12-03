@@ -39,7 +39,7 @@ test('tree Canvas history: state-only random seeking and unchanged source final 
 });
 
 test('trie double outline follows terminal IDs through stepHistory and preserves highlight', async () => {
-    const options = { theme: 'light', nodeRadius: 21, roleColors: { path: '#2563eb' } };
+    const options = { theme: 'light', nodeRadius: 21, nodeLabelFont: '650 18px monospace', roleColors: { path: '#2563eb' } };
     const renderer = createTreeRenderer(options);
     const delegated = createTreeRenderer({ ...options, drawNode({ drawDefault }) { drawDefault(); } });
     const decorated = createTreeRenderer({ ...options, drawNode({ ctx, view, center, radius, outerRadius, drawDefault }) {
@@ -124,6 +124,8 @@ test('trie double outline follows terminal IDs through stepHistory and preserves
         const catRing = highlighted.calls('arc').at(-1).args;
         const caption = highlighted.calls('fillText').find(call => call.args[0] === 'cat');
         assert.ok(caption);
+        assert.equal(caption.state.font, '12px sans-serif');
+        assert.equal(highlighted.calls('fillText').find(call => call.args[0] === 't').state.font, options.nodeLabelFont);
         assert.ok(Math.hypot(caption.args[1] - catRing[0], caption.args[2] - catRing[1]) > catRing[2]);
         player.next();
         assert.equal(outlined().calls('arc').at(-1).state.strokeStyle, '#047857');

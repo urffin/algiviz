@@ -38,6 +38,7 @@ export interface TreeRendererOptions<N = unknown> {
     readonly nodeCaptions?: "auto" | "hidden" | undefined;
     readonly drawNode?: TreeNodeDrawer<N> | undefined;
     readonly nodeRadius?: number | undefined;
+    readonly nodeLabelFont?: string | undefined;
 }
 export interface TreeRenderSize { readonly width: number; readonly height: number }
 export interface TreeRenderOptions {
@@ -74,7 +75,8 @@ export function createTreeRenderer(options: TreeRendererOptions & { readonly dra
 export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRendererWithNodeData<N>;
 export function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
 export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRenderer {
-    const fields = record(options, ["theme", "colors", "roleColors", "horizontalGap", "levelGap", "emptySlots", "nodeCaptions", "drawNode", "nodeRadius"], ["theme"]);
+    const fields = record(options, ["theme", "colors", "roleColors", "horizontalGap", "levelGap", "emptySlots",
+        "nodeCaptions", "drawNode", "nodeRadius", "nodeLabelFont"], ["theme"]);
     if (fields.theme !== "light" && fields.theme !== "dark") throw new TypeError("Tree renderer theme must be light or dark");
     const colors = { ...palettes[fields.theme] }, keys = Object.keys(colors) as (keyof TreePalette)[];
     if (fields.colors !== undefined) {
@@ -96,6 +98,8 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
     const nodeRadius = fields.nodeRadius === undefined ? 16 : fields.nodeRadius;
     if (typeof nodeRadius !== "number") throw new TypeError("Tree node radius must be a number");
     if (!Number.isFinite(nodeRadius) || nodeRadius <= 0) throw new RangeError("Tree node radius must be finite and positive");
+    const nodeLabelFont = fields.nodeLabelFont === undefined ? undefined : string(fields.nodeLabelFont).trim();
+    if (nodeLabelFont === "") throw new TypeError("Tree node label font must not be blank");
     const showSlots = fields.emptySlots === "visible", captions = fields.nodeCaptions !== "hidden";
     function color(view: { result: boolean; role: string | null }, base: "node" | "link"): string {
         if (view.result) return colors.result;
@@ -149,7 +153,7 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
                     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
                     if ("wordSpacing" in ctx) ctx.wordSpacing = "0px";
                     if ("textRendering" in ctx) ctx.textRendering = "auto";
-                    const plan = treeLabels(ctx, geometry.nodes, geometry.links, geometry.slots, width, height, captions, showSlots);
+                    const plan = treeLabels(ctx, geometry.nodes, geometry.links, geometry.slots, width, height, captions, showSlots, nodeLabelFont);
                     ctx.clearRect(0, 0, width, height);
                     ctx.fillStyle = colors.background; ctx.fillRect(0, 0, width, height);
                     for (const link of geometry.links) {
@@ -177,6 +181,7 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
                             ctx.stroke();
                         }
                     }
+                    if (nodeLabelFont !== undefined) ctx.font = nodeLabelFont;
                     for (const node of geometry.nodes) {
                         if (node.presence <= 0) continue;
                         ctx.globalAlpha = node.presence;
@@ -197,6 +202,7 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
                         const text = lineText(node.view.node.label ?? node.view.node.id);
                         if (text.trim()) { ctx.fillStyle = colors.text; ctx.fillText(text, node.point.x, node.point.y, Math.max(1, geometry.radius * 1.8)); }
                     }
+                    if (nodeLabelFont !== undefined) ctx.font = "12px sans-serif";
                     for (const text of [...plan.labels, ...plan.captions]) {
                         ctx.globalAlpha = text.presence; ctx.fillStyle = colors.background;
                         ctx.fillRect(text.left, text.top, text.right - text.left, text.bottom - text.top);

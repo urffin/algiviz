@@ -20,7 +20,7 @@ export function checkTreeCanvas(host: HTMLElement, context: CanvasRenderingConte
         current: createTreeTrace(input, { layout: positions }).state, progress: 1, event: undefined, stepIndex: 0 };
     const drawing: TreeRenderOptions = { doubleOutlineNodeIds: ['A'] };
     renderer.render(context, frame, { width: 640, height: 400 }, drawing);
-    const decorated = createTreeRenderer<42>({ theme: 'light', nodeRadius: 21, drawNode({ view, drawDefault }) {
+    const decorated = createTreeRenderer<42>({ theme: 'light', nodeRadius: 21, nodeLabelFont: '650 18px monospace', drawNode({ view, drawDefault }) {
         const data: 42 | undefined = view.node.data;
         if (data === 42) drawDefault();
     } });

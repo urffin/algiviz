@@ -60,10 +60,12 @@ function cell(ctx: CanvasRenderingContext2D, text: string): Cell | undefined {
 
 /** Per-call reservations. Host measurement completes before any pixel mutation. */
 export function treeLabels(ctx: CanvasRenderingContext2D, nodes: readonly NodePaint[], links: readonly LinkPaint[],
-    slots: readonly SlotPaint[], width: number, height: number, captions: boolean, showSlots: boolean) {
+    slots: readonly SlotPaint[], width: number, height: number, captions: boolean, showSlots: boolean, nodeLabelFont?: string) {
     const circles = nodes.filter(n => n.presence > 0), strokes = links.filter(l => l.presence > 0);
     const rectangles: Box[] = [], labels: TextPaint[] = [], captionPaint: TextPaint[] = [], slotPaint: SlotPaint[] = [];
     let reliable = true;
+    const secondaryFont = nodeLabelFont === undefined ? undefined : ctx.font;
+    if (nodeLabelFont !== undefined) ctx.font = nodeLabelFont;
     for (const node of circles) {
         const text = lineText(node.view.node.label ?? node.view.node.id);
         if (!text.trim()) continue;
@@ -71,6 +73,7 @@ export function treeLabels(ctx: CanvasRenderingContext2D, nodes: readonly NodePa
         if (!c) reliable = false;
         else rectangles.push(box(node.point.x + c.left, node.point.y + c.top, node.point.x + c.right, node.point.y + c.bottom));
     }
+    if (secondaryFont !== undefined) ctx.font = secondaryFont;
     function inside(b: Box): boolean { return b.left >= 4 && b.top >= 4 && b.right <= width - 4 && b.bottom <= height - 4; }
     function safe(b: Box): boolean {
         return reliable && inside(b) && !circles.some(n => circleHits(b, n.point, n.paintRadius + 2))

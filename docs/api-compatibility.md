@@ -3,13 +3,13 @@
 [Русский](ru/api-compatibility.md) · [Stabilization](api-stability.md) · [Current API](current-api.md) · [Support evidence](support-matrix.md)
 
 U3 protects public types, errors, environments and behavior across all sixteen
-1.11.0 entry points. The graph renderer preserves 1.10.0 label placement
-when `edgeLabels.fallback` is omitted.
-[Release notes](release-1.11.md).
+1.12.0 entry points. Omitting `nodeLabelFont` preserves the tree renderer's
+existing font and placement.
+[Release notes](release-1.12.md).
 
 ## Public surface
 
-Only the export map defines importable paths. Version 1.11.0 has **16 entries,
+Only the export map defines importable paths. Version 1.12.0 has **16 entries,
 35 runtime names, 199 type-only exports, 187 distinct types**. The 1.0.0 baseline
 had 8 / 21 / 69 / 57. Shared Worker types count at both paths; classes count as
 runtime names. [Inventory](current-api.md) and [1.1 release notes](release-1.1.md).

@@ -41,6 +41,7 @@ export interface TreeRendererOptions<N = unknown> {
     readonly emptySlots?: "hidden" | "visible" | undefined;
     readonly nodeCaptions?: "auto" | "hidden" | undefined;
     readonly nodeRadius?: number | undefined;
+    readonly nodeLabelFont?: string | undefined;
     readonly drawNode?: TreeNodeDrawer<N> | undefined;
 }
 export interface TreeRenderSize {
@@ -335,6 +336,17 @@ Easing, чтение source или раскладка иерархии, зави
 детерминированы для тех же endpoints/options/progress/size и метрик шрифта,
 независимо от порядка посещения кадров.
 
+### Шрифт текста внутри узла
+
+С версии 1.12.0 `nodeLabelFont` принимает строку в формате Canvas `font`,
+например `"650 18px monospace"`. Рендерер использует этот шрифт при измерении
+и отрисовке основного текста внутри узла. Чтобы штатный рендерер рисовал
+символы Trie, передайте их в `node.label`. Шрифт по умолчанию, а также шрифт
+подписей связей и дополнительных подписей узлов — `12px sans-serif`. Пустые
+строки, строки из пробелов и значения других типов отклоняются. Если Canvas
+игнорирует строку шрифта, используется значение по умолчанию. Координаты и
+радиусы узлов от шрифта не зависят.
+
 ## Label, caption, слот и безопасный пропуск
 
 Основной текст — node.label; fallback на node.id только при undefined label.
@@ -344,8 +356,8 @@ Caption берётся из state.nodeCaptions через treeScene, не Event/
 означает отсутствие, пустые/пробельные строки не рисуются.
 
 Весь текст — plain one-line. Последовательности TAB/CR/LF/U+2028/U+2029 заменяются
-пробелом только для рисования, исходные строки сохраняются. Начальный font —
-12px sans-serif. Основная подпись ограничена по ширине внутри окружности; полная
+пробелом только для рисования, исходные строки сохраняются. Основная
+подпись ограничена по ширине внутри окружности; полная
 измеренная ink-cell резервируется консервативно. Вторичный текст не усекается и
 не сжимается: measured ink/advance bounds, высота cell не меньше 16px, horizontal
 padding 4px и vertical 2px. Box шире 120 logical CSS px или полезного viewport
@@ -412,7 +424,7 @@ cleanup и event-free history/async/Worker сохраняют нынешний �
 ## Валидация, состояние context и ошибки
 
 Factory проверяет envelope options, theme, palette overrides, собственные role
-colors, horizontalGap, levelGap, emptySlots, nodeCaptions, drawNode и nodeRadius в этом порядке. Неверные/
+colors, horizontalGap, levelGap, emptySlots, nodeCaptions, drawNode, nodeRadius и nodeLabelFont в этом порядке. Неверные/
 отсутствующие theme, enums, containers, accessors, пустые/нестроковые colors дают
 TypeError. Неверный тип gap — TypeError, неположительный/неконечный gap — RangeError.
 Layout проверяет TreeInput как /tree, затем полные вычисленные позиции. Исходные

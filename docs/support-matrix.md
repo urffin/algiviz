@@ -1,8 +1,8 @@
 # Support matrix
 
-**Version 1.11.0** has sixteen independent ESM entry points.
-Fallback edge label placement uses the existing 2D Canvas text metrics.
-[Current API](current-api.md) · [Release notes](release-1.11.md).
+**Version 1.12.0** has sixteen independent ESM entry points.
+Custom tree node fonts use the existing Canvas 2D font and text metrics.
+[Current API](current-api.md) · [Release notes](release-1.12.md).
 
 ## Current support boundary
 

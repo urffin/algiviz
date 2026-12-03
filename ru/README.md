@@ -25,12 +25,11 @@ AlgiViz управляет воспроизведением и сопостав�
 Алгоритмы и расположение объектов остаются в приложении; AlgiViz предоставляет API
 воспроизведения и отрисовки.
 
-Версия **1.11.0** добавляет опцию `edgeLabels.fallback: "callout"` в
-`/canvas/graph`. Если авторазмещение пропустило подпись, рендерер
-может показать её на плашке с линией к ребру. Уже размещённые подписи
-сохраняют свои позиции.
-[Справочник Canvas-графа](https://github.com/urffin/algiviz/blob/master/docs/ru/graph-api.md#резервное-размещение-с-выноской) ·
-[Заметки к выпуску](https://github.com/urffin/algiviz/blob/master/docs/ru/release-1.11.md) ·
+Версия **1.12.0** добавляет опцию `nodeLabelFont` в `/canvas/tree`.
+Рендерер использует заданный шрифт Canvas и для измерения, и для отрисовки
+текста внутри узлов.
+[Справочник Canvas-дерева](https://github.com/urffin/algiviz/blob/master/docs/ru/tree-canvas-api.md#шрифт-текста-внутри-узла) ·
+[Заметки к выпуску](https://github.com/urffin/algiviz/blob/master/docs/ru/release-1.12.md) ·
 [Текущий API](https://github.com/urffin/algiviz/blob/master/docs/ru/current-api.md)
 
 ## Установка
@@ -40,7 +39,7 @@ npm install @grundyjs/algiviz
 ```
 
 Пакет использует отдельные точки входа ESM. Корневой точки входа и сборки
-CommonJS нет. Версия 1.11.0 содержит 16 точек входа:
+CommonJS нет. Версия 1.12.0 содержит 16 точек входа:
 `/player`, `/playback`, `/scene`, `/array`, `/canvas`, `/canvas/viewport`,
 `/worker`, `/worker/runtime`, `/graph`, `/canvas/graph`, `/tree`, `/canvas/tree`,
 `/grid`, `/canvas/grid`, `/list` и `/canvas/list`.
@@ -81,7 +80,7 @@ CommonJS нет. Версия 1.11.0 содержит 16 точек входа:
 | [`/graph`](https://github.com/urffin/algiviz/blob/master/docs/ru/graph-api.md) | Шаги графа, отметки, подписи, результат и сцена. Динамические изменения с 1.5.0 | 1.1.0 |
 | [`/canvas/graph`](https://github.com/urffin/algiviz/blob/master/docs/ru/graph-api.md) | Стрелки, переходы топологии и подписи с необязательными выносками с 1.11.0 | 1.1.0 |
 | [`/tree`](https://github.com/urffin/algiviz/blob/master/docs/ru/tree-api.md) | Ordered/binary trace, атомарный edit топологии и проекция сцены | 1.2.0 |
-| [`/canvas/tree`](https://github.com/urffin/algiviz/blob/master/docs/ru/tree-canvas-api.md) | Явная раскладка, пустые слоты и подписи. Настройка радиуса, отрисовки узлов и двойного контура с 1.10.0 | 1.2.0 |
+| [`/canvas/tree`](https://github.com/urffin/algiviz/blob/master/docs/ru/tree-canvas-api.md) | Явная раскладка, пустые слоты, двойные контуры и настройка шрифта узлов с 1.12.0 | 1.2.0 |
 | [`/grid`](https://github.com/urffin/algiviz/blob/master/docs/ru/grid-api.md) | Плотная сетка, атомарные операции, отметки, результат/путь и сцена | 1.3.0 |
 | [`/canvas/grid`](https://github.com/urffin/algiviz/blob/master/docs/ru/grid-canvas-api.md) | Регулярные клетки, значения/подписи, зелёный результат и пути | 1.3.0 |
 | [`/list`](https://github.com/urffin/algiviz/blob/master/docs/ru/list-api.md) | Односвязные списки со стабильными ID узлов и слотов, атомарными изменениями и результатами | 1.4.0 |

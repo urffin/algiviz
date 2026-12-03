@@ -42,6 +42,7 @@ export interface TreeRendererOptions<N = unknown> {
     readonly emptySlots?: "hidden" | "visible" | undefined;
     readonly nodeCaptions?: "auto" | "hidden" | undefined;
     readonly nodeRadius?: number | undefined;
+    readonly nodeLabelFont?: string | undefined;
     readonly drawNode?: TreeNodeDrawer<N> | undefined;
 }
 export interface TreeRenderSize {
@@ -331,6 +332,16 @@ may appear on both visible routes. Opacity is branch presence, not source histor
 Geometry and omissions are deterministic for fixed endpoints/options/progress,
 logical size and supplied font metrics, independent of playback visit order.
 
+### Node label font
+
+Since 1.12.0, `nodeLabelFont` accepts a Canvas font shorthand such as
+`"650 18px monospace"` for measuring and drawing the primary text inside nodes.
+Give Trie nodes their symbols in `node.label` to use the built-in text drawing.
+The renderer uses `12px sans-serif` by default and for all link labels and
+secondary node captions. It rejects nonstrings and blank strings. If Canvas
+ignores the font shorthand, the default applies. Node positions and radii are
+independent of the font.
+
 ## Labels, captions, slots and safe omission
 
 Primary text is node.label, falling back to node.id only when label is undefined;
@@ -340,8 +351,8 @@ Node captions come from state.nodeCaptions through treeScene, not Event/callback
 Caption null means absent; empty/whitespace-only strings paint nothing.
 
 All text is plain one-line text. Normalize runs of TAB/CR/LF/U+2028/U+2029 to a
-space for drawing only; retained source strings stay unchanged. The initial font
-is 12px sans-serif. Primary text uses a width bound inside the circle; the full
+space for drawing only; retained source strings stay unchanged. Primary text
+uses a width bound inside the circle; the full
 measured ink cell is conservatively reserved. Secondary text is not truncated or
 squeezed: reserve measured ink/advance bounds, at least 16px cell height, 4px
 horizontal and 2px vertical padding, and omit boxes wider than 120 logical CSS px
@@ -406,7 +417,7 @@ cleanup and event-free history/async/Worker delivery keep current Player contrac
 ## Validation, context state and errors
 
 Factory validates options envelope, theme, palette overrides, own role colors,
-horizontalGap, levelGap, emptySlots, nodeCaptions, drawNode and nodeRadius in that order. Missing/invalid
+horizontalGap, levelGap, emptySlots, nodeCaptions, drawNode, nodeRadius and nodeLabelFont in that order. Missing/invalid
 theme, enum values, containers, accessors or empty/non-string colors give TypeError.
 Wrong gap type gives TypeError; nonpositive/nonfinite gap gives RangeError.
 layout validates TreeInput as /tree, then computes/validates complete positions.
