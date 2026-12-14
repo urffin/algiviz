@@ -28,9 +28,9 @@ AlgiViz управляет воспроизведением и сопостав�
 Версия **1.12.1** исправляет пропуски подписей на плотных графах с включёнными
 выносками. Если линия от середины ребра заблокирована, рендерер пробует провести
 её от других точек той же кривой.
-[Справочник Canvas-графа](https://github.com/urffin/algiviz/blob/master/docs/ru/graph-api.md#резервное-размещение-с-выноской) ·
-[Заметки к выпуску](https://github.com/urffin/algiviz/blob/master/docs/ru/release-1.12.1.md) ·
-[Текущий API](https://github.com/urffin/algiviz/blob/master/docs/ru/current-api.md)
+[Справочник Canvas-графа](https://github.com/urffin/algiviz/blob/v1.12.1/docs/ru/graph-api.md#резервное-размещение-с-выноской) ·
+[Заметки к выпуску](https://github.com/urffin/algiviz/blob/v1.12.1/docs/ru/release-1.12.1.md) ·
+[Текущий API](https://github.com/urffin/algiviz/blob/v1.12.1/docs/ru/current-api.md)
 
 ## Установка
 
@@ -148,7 +148,7 @@ Player принимает обычные состояния через `source`,
 ## Разработка и лицензия
 
 [Участие в разработке](https://github.com/urffin/algiviz/blob/master/ru/CONTRIBUTING.md) ·
-[История изменений](https://github.com/urffin/algiviz/blob/master/CHANGELOG.md) ·
+[История изменений](https://github.com/urffin/algiviz/blob/v1.12.1/CHANGELOG.md) ·
 [Сообщить об ошибке](https://github.com/urffin/algiviz/issues)
 
 Лицензия [MIT](https://github.com/urffin/algiviz/blob/master/LICENSE).

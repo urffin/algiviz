@@ -28,9 +28,9 @@ and rendering API.
 Version **1.12.1** fixes missing edge labels on dense graphs with callouts enabled.
 If a leader from the middle of an edge is blocked, the renderer also tries other
 points on the same curve.
-[Graph Canvas reference](https://github.com/urffin/algiviz/blob/master/docs/graph-api.md#fallback-callouts) ·
-[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.12.1.md) ·
-[Current API](https://github.com/urffin/algiviz/blob/master/docs/current-api.md)
+[Graph Canvas reference](https://github.com/urffin/algiviz/blob/v1.12.1/docs/graph-api.md#fallback-callouts) ·
+[Release notes](https://github.com/urffin/algiviz/blob/v1.12.1/docs/release-1.12.1.md) ·
+[Current API](https://github.com/urffin/algiviz/blob/v1.12.1/docs/current-api.md)
 
 ## Install
 
@@ -148,7 +148,7 @@ Examples live in the repository and are not included in the npm package.
 ## Development and license
 
 [Contributing](https://github.com/urffin/algiviz/blob/master/CONTRIBUTING.md) ·
-[Changelog](https://github.com/urffin/algiviz/blob/master/CHANGELOG.md) ·
+[Changelog](https://github.com/urffin/algiviz/blob/v1.12.1/CHANGELOG.md) ·
 [Report an issue](https://github.com/urffin/algiviz/issues)
 
 Licensed under [MIT](https://github.com/urffin/algiviz/blob/master/LICENSE).

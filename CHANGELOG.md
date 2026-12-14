@@ -6,7 +6,7 @@
   When a leader from the middle of an edge is blocked, placement tries other
   points on the same curve.
 
-[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.12.1.md).
+[Release notes](https://github.com/urffin/algiviz/blob/v1.12.1/docs/release-1.12.1.md).
 
 ## 1.12.0
 
