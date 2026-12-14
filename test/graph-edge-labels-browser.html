@@ -68,20 +68,29 @@ try {
             check(changed > 0 && !overlap, label + ' / label pixels clear of existing strokes, arrows and nodes');
         }
     }
-    const dense = denseAhoLabelFrames();
     const options = { ...denseAhoRendererOptions, edgeLabels: { placement: 'auto' } };
     const ordinary = createGraphRenderer(options);
     const callouts = createGraphRenderer({ ...options, edgeLabels: { placement: 'auto', fallback: 'callout' } });
-    const expected = dense[0].state.graph.edges.flatMap(edge => edge.label ? [edge.label] : []).sort();
     const reference = new URLSearchParams(location.search).has('reference')
         ? (await import('../reference/dist/canvas/graph.js')).createGraphRenderer : undefined;
-    for (const [width, height, dpr] of [[280, 420, 2], [334, 420, 1]]) {
+    const denseCases = [
+        { width: 280, height: 420, dpr: 2 },
+        { width: 334, height: 420, dpr: 1 },
+        { width: 280, height: 310, dpr: 1, words: ['甲甲甲甲', '乙甲甲甲', '丙甲乙甲', '丁甲乙丙'] },
+        { width: 280, height: 310, dpr: 2, words: ['ＷＷＷＷ', 'ＭＷＷＷ', 'ＮＷＭＷ', 'ＸＷＭＮ'] }
+    ];
+    for (const { width, height, dpr, words } of denseCases) {
+        const dense = denseAhoLabelFrames(words);
+        const expected = dense[0].state.graph.edges.flatMap(edge => edge.label ? [edge.label] : []).sort();
+        const label = `${width} × ${height}${words ? ' / ' + words.join(', ') : ''}`;
         const size = { width, height };
         const target = surface(width, height, dpr);
         target.canvas.style.width = width + 'px';
         target.canvas.style.height = height + 'px';
         const host = document.createElement('section');
-        host.append(target.canvas);
+        const title = document.createElement('h2');
+        title.textContent = label;
+        host.append(title, target.canvas);
         document.body.append(host);
         const player = new Player(host, { autoHide: false, viewport: target.canvas, stepHistory: () => dense,
             stepDurationMs: 100, finalHoldMs: 50, render(frame) {
@@ -101,18 +110,18 @@ try {
             ordinary.render(stock.ctx, frame, size);
             check(frame.event === dense[index].event &&
                 JSON.stringify(target.calls.map(([text]) => text).sort()) === JSON.stringify(expected),
-                width + 'px / ' + target.calls.length + '/16 labels, auto only ' + stock.calls.length + '/16, step ' + index);
+                label + ' / ' + target.calls.length + '/16 labels, auto only ' + stock.calls.length + '/16, step ' + index);
             check(stock.calls.every((label, i) => JSON.stringify(label) === JSON.stringify(target.calls[i])),
-                width + 'px / existing labels retain their positions');
+                label + ' / existing labels retain their positions');
             if (reference) {
                 const legacy = surface(width, height, dpr);
                 reference(options).render(legacy.ctx, frame, size);
-                check(same(stock.pixels(), legacy.pixels()), width + 'px / default auto pixels match 1.10.0, step ' + index);
+                check(same(stock.pixels(), legacy.pixels()), label + ' / default auto pixels match 1.10.0, step ' + index);
                 const noOption = { ...denseAhoRendererOptions };
                 const plain = surface(width, height, dpr), plainLegacy = surface(width, height, dpr);
                 createGraphRenderer(noOption).render(plain.ctx, frame, size);
                 reference(noOption).render(plainLegacy.ctx, frame, size);
-                check(same(plain.pixels(), plainLegacy.pixels()), width + 'px / legacy labels match 1.10.0, step ' + index);
+                check(same(plain.pixels(), plainLegacy.pixels()), label + ' / legacy labels match 1.10.0, step ' + index);
             }
         }
         checkFrame(0);
@@ -120,9 +129,9 @@ try {
         const active = target.pixels();
         checkFrame(1);
         seek(0);
-        check(same(target.pixels(), initial), width + 'px / seek restores the initial bitmap');
+        check(same(target.pixels(), initial), label + ' / seek restores the initial bitmap');
         seek(45);
-        check(same(target.pixels(), active), width + 'px / seek restores the highlighted failure link bitmap');
+        check(same(target.pixels(), active), label + ' / seek restores the highlighted failure link bitmap');
     }
     report.textContent = checks.length + ' checks passed\n' + checks.join('\n');
 } catch (error) {

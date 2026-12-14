@@ -443,8 +443,10 @@ Since 1.11.0, set `edgeLabels: { placement: "auto", fallback: "callout" }` to sh
 label in a padded box connected to the edge when regular placement fails.
 Regular labels keep their positions. Callouts reserve space clear of nodes,
 arrowheads, and the labels already placed. The leader is anchored to the
-rendered curve and uses the edge color. A callout may cover part of an edge
-shaft with the palette background. A label is omitted when it has no usable
+rendered curve and uses the edge color. Since 1.12.1, the renderer also searches
+from other points on the same curve when the grid search from its midpoint
+cannot place the callout. A callout may cover part of an edge shaft with the
+palette background. A label is omitted when it has no usable
 text metrics or no callout fits. With `fallback` omitted, automatic
 placement omits these labels as before.
 

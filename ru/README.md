@@ -25,11 +25,11 @@ AlgiViz управляет воспроизведением и сопостав�
 Алгоритмы и расположение объектов остаются в приложении; AlgiViz предоставляет API
 воспроизведения и отрисовки.
 
-Версия **1.12.0** добавляет опцию `nodeLabelFont` в `/canvas/tree`.
-Рендерер использует заданный шрифт Canvas и для измерения, и для отрисовки
-текста внутри узлов.
-[Справочник Canvas-дерева](https://github.com/urffin/algiviz/blob/master/docs/ru/tree-canvas-api.md#шрифт-текста-внутри-узла) ·
-[Заметки к выпуску](https://github.com/urffin/algiviz/blob/master/docs/ru/release-1.12.md) ·
+Версия **1.12.1** исправляет пропуски подписей на плотных графах с включёнными
+выносками. Если линия от середины ребра заблокирована, рендерер пробует провести
+её от других точек той же кривой.
+[Справочник Canvas-графа](https://github.com/urffin/algiviz/blob/master/docs/ru/graph-api.md#резервное-размещение-с-выноской) ·
+[Заметки к выпуску](https://github.com/urffin/algiviz/blob/master/docs/ru/release-1.12.1.md) ·
 [Текущий API](https://github.com/urffin/algiviz/blob/master/docs/ru/current-api.md)
 
 ## Установка
@@ -39,7 +39,7 @@ npm install @grundyjs/algiviz
 ```
 
 Пакет использует отдельные точки входа ESM. Корневой точки входа и сборки
-CommonJS нет. Версия 1.12.0 содержит 16 точек входа:
+CommonJS нет. Версия 1.12.1 содержит 16 точек входа:
 `/player`, `/playback`, `/scene`, `/array`, `/canvas`, `/canvas/viewport`,
 `/worker`, `/worker/runtime`, `/graph`, `/canvas/graph`, `/tree`, `/canvas/tree`,
 `/grid`, `/canvas/grid`, `/list` и `/canvas/list`.

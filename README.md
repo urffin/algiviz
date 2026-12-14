@@ -25,11 +25,11 @@ Use it for educational demos, interactive articles and algorithm walkthroughs.
 Algorithms and layouts belong to your application; AlgiViz provides the playback
 and rendering API.
 
-Version **1.12.0** adds optional `nodeLabelFont` to `/canvas/tree`.
-The renderer uses the same custom Canvas font to measure and draw text
-inside tree nodes.
-[Tree Canvas reference](https://github.com/urffin/algiviz/blob/master/docs/tree-canvas-api.md#node-label-font) ·
-[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.12.md) ·
+Version **1.12.1** fixes missing edge labels on dense graphs with callouts enabled.
+If a leader from the middle of an edge is blocked, the renderer also tries other
+points on the same curve.
+[Graph Canvas reference](https://github.com/urffin/algiviz/blob/master/docs/graph-api.md#fallback-callouts) ·
+[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.12.1.md) ·
 [Current API](https://github.com/urffin/algiviz/blob/master/docs/current-api.md)
 
 ## Install
@@ -39,7 +39,7 @@ npm install @grundyjs/algiviz
 ```
 
 The package uses ESM subpath imports. There is no root entry point or CommonJS
-build. Version 1.12.0 provides 16 entry points:
+build. Version 1.12.1 provides 16 entry points:
 `/player`, `/playback`, `/scene`, `/array`, `/canvas`, `/canvas/viewport`,
 `/worker`, `/worker/runtime`, `/graph`, `/canvas/graph`, `/tree`, `/canvas/tree`,
 `/grid`, `/canvas/grid`, `/list` and `/canvas/list`.

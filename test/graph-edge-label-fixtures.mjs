@@ -43,8 +43,7 @@ export function ahoLabelFrames() {
 }
 
 // Initial trie and first visible failure link for the site's dense dictionary.
-export function denseAhoLabelFrames() {
-    const words = ['aaaa', 'baaa', 'caba', 'dabc'];
+export function denseAhoLabelFrames(words = ['aaaa', 'baaa', 'caba', 'dabc']) {
     const nodes = [{ id: '0', label: '∅' }], layout = [{ nodeId: '0', x: 1.5, y: 0 }], edges = [];
     for (const [x, word] of words.entries()) {
         for (const [depth, label] of [...word].entries()) {

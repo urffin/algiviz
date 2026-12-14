@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.1
+
+- Fix missing `/canvas/graph` edge labels in dense layouts with callouts enabled.
+  When a leader from the middle of an edge is blocked, placement tries other
+  points on the same curve.
+
+[Release notes](https://github.com/urffin/algiviz/blob/master/docs/release-1.12.1.md).
+
 ## 1.12.0
 
 - Add `nodeLabelFont` to `/canvas/tree` to measure and draw text inside tree

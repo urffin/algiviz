@@ -41,6 +41,46 @@ test('callouts restore the dense Aho–Corasick labels while preserving successf
     assert.throws(() => createGraphRenderer({ ...options, edgeLabels: { placement: 'auto', fallback: 'force' } }), TypeError);
 });
 
+test('callouts fit all 16 wide Aho–Corasick labels at 280 × 310 through seeking', () => {
+    const steps = denseAhoLabelFrames(['甲甲甲甲', '乙甲甲甲', '丙甲乙甲', '丁甲乙丙']);
+    const timeline = createTimeline(steps, { stepDurationMs: 100, finalHoldMs: 50 });
+    const options = { ...denseAhoRendererOptions, edgeLabels: { placement: 'auto' } };
+    const ordinary = createGraphRenderer(options);
+    const renderer = createGraphRenderer({ ...options, edgeLabels: { placement: 'auto', fallback: 'callout' } });
+    const size = { width: 280, height: 310 };
+    const { edges } = steps[0].state.graph;
+    const expected = edges.flatMap(edge => edge.label ? [edge.label] : []).sort();
+    const failureIndex = edges.findIndex(edge => edge.id === 'fail:4');
+    const at = (renderer, time) => {
+        const target = recording(size.width, size.height, 12);
+        renderer.render(target.ctx, timeline.sample(time), size);
+        return target;
+    };
+    const snapshots = new Map();
+    for (const time of [0, 100, 0, 100]) {
+        const target = at(renderer, time);
+        const labels = labelCalls(target);
+        const regular = labelCalls(at(ordinary, time));
+        assert.equal(labels.length, 16);
+        assert.deepEqual(labels.map(call => call.args[0]).sort(), expected);
+        assert.ok(regular.length < 16);
+        assert.deepEqual(labels.slice(0, regular.length).map(call => call.args), regular.map(call => call.args));
+        const badges = target.calls('fillRect').slice(1).map(call => call.args);
+        assert.equal(badges.length, labels.length - regular.length);
+        for (const [i, [x, y, w, h]] of badges.entries()) {
+            assert.ok(x >= 4 && y >= 4 && x + w <= size.width - 4 && y + h <= size.height - 4);
+            for (const [otherX, otherY, otherW, otherH] of badges.slice(i + 1)) {
+                assert.ok(x + w <= otherX || otherX + otherW <= x || y + h <= otherY || otherY + otherH <= y);
+            }
+        }
+        const failure = target.calls('stroke')[failureIndex];
+        assert.deepEqual(failure.state.dash, [5, 4]);
+        assert.equal(failure.state.strokeStyle, time ? '#ae6700' : '#7862b8');
+        if (snapshots.has(time)) assert.deepEqual(target.commands, snapshots.get(time));
+        else snapshots.set(time, target.commands);
+    }
+});
+
 test('Aho–Corasick labels stay visible and at the same positions across fallback highlighting and seek', () => {
     for (const { name, start, fallback, labelCount } of ahoLabelFrames()) {
         const renderer = createGraphRenderer({ theme: 'light', edgeLabels: { placement: 'auto' } });

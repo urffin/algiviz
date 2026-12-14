@@ -107,16 +107,28 @@ function callout(edge: TextEdge, ink: Cell, width: number, height: number, occup
             if (label) return label;
         }
     }
-    let closest = Infinity, result: EdgeLabelPaint | undefined;
-    for (let row = 0; row <= 16; row++) for (let column = 0; column <= 16; column++) {
-        const x = minX + (maxX - minX) * (column / 16);
-        const y = minY + (maxY - minY) * (row / 16);
-        const distance = Math.hypot(x - midpoint.x, y - midpoint.y);
-        if (distance >= closest) continue;
-        const label = place(x, y, midpoint);
-        if (label) { closest = distance; result = label; }
+    function searchGrid(anchor: Point): EdgeLabelPaint | undefined {
+        let closest = Infinity, result: EdgeLabelPaint | undefined;
+        for (let row = 0; row <= 16; row++) for (let column = 0; column <= 16; column++) {
+            const x = minX + (maxX - minX) * (column / 16);
+            const y = minY + (maxY - minY) * (row / 16);
+            const distance = Math.hypot(x - anchor.x, y - anchor.y);
+            if (distance >= closest) continue;
+            const label = place(x, y, anchor);
+            if (label) { closest = distance; result = label; }
+        }
+        return result;
     }
-    return result;
+
+    const centered = searchGrid(midpoint);
+    if (centered) return centered;
+    // A leader from the midpoint can be blocked even when a nearby curve point has a clear path.
+    for (const t of [.4, .6, .3, .7, .2, .8]) {
+        const anchor = tangentAt(edge.curve, t)?.point;
+        if (!anchor) continue;
+        const label = searchGrid(anchor);
+        if (label) return label;
+    }
 }
 
 /** Place horizontal labels against the actual visible curves in logical pixels. */

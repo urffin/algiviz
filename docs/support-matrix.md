@@ -1,8 +1,8 @@
 # Support matrix
 
-**Version 1.12.0** has sixteen independent ESM entry points.
+**Version 1.12.1** has sixteen independent ESM entry points.
 Custom tree node fonts use the existing Canvas 2D font and text metrics.
-[Current API](current-api.md) · [Release notes](release-1.12.md).
+[Current API](current-api.md) · [Release notes](release-1.12.1.md).
 
 ## Current support boundary
 

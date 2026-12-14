@@ -1,8 +1,8 @@
 # Current API and verification status
 
-[Русский](ru/current-api.md) · [Compatibility](api-compatibility.md) · [Environments](support-matrix.md#current-support-boundary) · [1.12.0 release notes](release-1.12.md)
+[Русский](ru/current-api.md) · [Compatibility](api-compatibility.md) · [Environments](support-matrix.md#current-support-boundary) · [1.12.1 release notes](release-1.12.1.md)
 
-**Version 1.12.0** has 16 entry points, 35 runtime exports and 199 type-only
+**Version 1.12.1** has 16 entry points, 35 runtime exports and 199 type-only
 exports (187 distinct names). The graph and tree Canvas renderers support
 configurable node radius and custom drawing. Graph edge labels can use
 [fallback callouts](graph-api.md#fallback-callouts). Tree labels support a
@@ -38,7 +38,7 @@ priority queue share a discrete step when seeking.
 ## Reading historical evidence
 
 Dated documents/JSON retain their original scope. Old local/candidate/0.16.0
-status refers to that verification stage. This index describes the 1.12.0 API.
+status refers to that verification stage. This index describes the 1.12.1 API.
 
 - [Migration to 1.0](migration-1.0.md).
 - F1/F2: [Memory bypass](checks/worker-memory-fix-2026-11-14.json), [missing SharedArrayBuffer](checks/worker-shared-buffer-fix-2026-11-14.json).
