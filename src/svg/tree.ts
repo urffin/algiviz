@@ -1,59 +1,43 @@
+import type * as Shared from "../tree/render.js";
 import type { Frame } from "../playback/types.js";
-import type { TreeInput, TreePosition, TreeKind, TreeNodeView, TreeSnapshot } from "../tree/types.js";
-import type { Point } from "../tree/geometry.js";
-import { createSvgLayer, createTextContext, replaceFrame, baselineOffset } from "./surface.js";
-import { lineText, type TreeTextContext } from "../tree/labels.js";
-import { createTreeRendererFor, linkWidth, type TreeSettings, type TreeRenderOptions, type TreeRenderSize } from "../tree/render.js";
+import type { TreeInput, TreePosition, TreeKind, TreeSnapshot } from "../tree/types.js";
+import { svgPainter, assertActive } from "./draw-callback.js";
+import { createSvgLayer, createTextContext, replaceFrame, baselineOffset, estimatedMetrics } from "./surface.js";
+import { lineText } from "../tree/labels.js";
+import { createTreeRendererFor, edgeDrawing, linkWidth, type TreeRenderOptions, type TreeRenderSize } from "../tree/render.js";
 
 export type { TreePalette, TreeRenderOptions, TreeRenderSize } from "../tree/render.js";
-export interface TreeNodeDrawContext<N = unknown> {
-    readonly group: SVGGElement;
-    readonly view: TreeNodeView<N>;
-    readonly center: Point;
-    readonly radius: number;
-    readonly outerRadius: number;
-    readonly drawDefault: () => void;
-}
-export type TreeNodeDrawer<N = unknown> = (this: void, drawing: TreeNodeDrawContext<N>) => void;
-export interface TreeRendererOptions<N = unknown> extends TreeSettings<TreeNodeDrawer<N>> {}
+type Native = { readonly group: SVGGElement };
+export type TreeNodeDrawContext<N = unknown> = Shared.TreeNodeDrawContext<N, Native>;
+export type TreeEdgeDrawContext<L = unknown> = Shared.TreeEdgeDrawContext<L, Native>;
+export type TreeNodeDrawer<N = unknown> = Shared.TreeNodeDrawer<N, Native>;
+export type TreeEdgeDrawer<L = unknown> = Shared.TreeEdgeDrawer<L, Native>;
+export type TreeRendererOptions<N = unknown, L = unknown> = Shared.TreeRendererOptions<N, L, Native>;
 export interface TreeRenderer {
     layout<N, L>(tree: TreeInput<N, L>): readonly TreePosition[];
     render<N, L, Kind extends TreeKind, Event>(svg: SVGSVGElement,
         frame: Frame<TreeSnapshot<N, L, Kind>, Event>, size: TreeRenderSize, options?: TreeRenderOptions): void;
 }
-export interface TreeRendererWithNodeData<N> {
+export interface TreeRendererWithNodeData<N, LinkData = unknown> {
     readonly layout: TreeRenderer["layout"];
-    readonly render: <L, Kind extends TreeKind, Event>(svg: SVGSVGElement,
+    readonly render: <L extends LinkData, Kind extends TreeKind, Event>(svg: SVGSVGElement,
         frame: Frame<TreeSnapshot<N, L, Kind>, Event>, size: TreeRenderSize, options?: TreeRenderOptions) => void;
 }
 
 const baseFont = "12px sans-serif";
 
-// SVG DOMs without a 2D context can still reserve space for labels.
-function estimatedMetrics(): TreeTextContext {
-    return {
-        font: baseFont,
-        measureText(text) {
-            const size = Number(/([\d.]+)px/.exec(this.font)?.[1]) || 12;
-            const width = Array.from(text).length * size * 0.65;
-            return { width, actualBoundingBoxLeft: width / 2, actualBoundingBoxRight: width / 2,
-                actualBoundingBoxAscent: size / 2, actualBoundingBoxDescent: size / 2 };
-        }
-    };
-}
-
 /** Render one complete tree into a caller-owned SVG root. */
-export function createTreeRenderer(options: TreeRendererOptions & { readonly drawNode?: undefined }): TreeRenderer;
-export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRendererWithNodeData<N>;
+export function createTreeRenderer(options: TreeRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }): TreeRenderer;
+export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;
 export function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
-export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRenderer {
+export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRenderer {
     const contextFor = createTextContext("middle");
-    return createTreeRendererFor<SVGSVGElement, TreeNodeDrawer>(options, (svg, { width, height }, prepare) => {
+    return createTreeRendererFor<SVGSVGElement, Native>(options, (svg, { width, height }, prepare) => {
         if (!width || !height) {
             svg.replaceChildren();
             return;
         }
-        const { geometry, colors, color, measure, nodeLabelFont, drawNode, labelWidth } = prepare();
+        const { geometry, colors, color, measure, nodeLabelFont, drawNode, drawEdge, labelWidth } = prepare();
         const { add, layer } = createSvgLayer(svg.ownerDocument);
         const context = contextFor(svg.ownerDocument);
         if (context) {
@@ -62,7 +46,7 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
             context.direction = "ltr";
             if ("fontKerning" in context) context.fontKerning = "none";
         }
-        const metrics = context ?? estimatedMetrics();
+        const metrics = context ?? estimatedMetrics(baseFont);
         const plan = measure(metrics);
         add("rect", { width, height, fill: colors.background });
         const body = add("g", { "stroke-linecap": "round", "stroke-linejoin": "round",
@@ -70,8 +54,17 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
         for (const link of geometry.links) {
             if (link.presence <= 0) continue;
             const [a, b, c, d] = link.curve;
-            add("path", { d: `M${a.x} ${a.y}C${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}`, fill: "none",
-                stroke: color(link.view, "link"), "stroke-width": linkWidth(link), opacity: link.presence }, body);
+            if (!drawEdge) {
+                add("path", { d: `M${a.x} ${a.y}C${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}`, fill: "none",
+                    stroke: color(link.view, "link"), "stroke-width": linkWidth(link), opacity: link.presence }, body);
+            } else {
+                const group = add("g", { "data-edge": link.view.link.id, opacity: link.presence }, body);
+                let active = true;
+                const painter = svgPainter(add, group, () => assertActive(active));
+                try {
+                    drawEdge({ group, ...edgeDrawing(painter, link, color(link.view, "link")) });
+                } finally { active = false; }
+            }
         }
         for (const { start, end, presence } of plan.slots) {
             const style = { stroke: colors.emptySlot, "stroke-width": 1.5, fill: "none", opacity: presence };
@@ -103,7 +96,7 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
             const group = add("g", { "data-node": view.node.id, fill, opacity: presence }, body);
             let active = true;
             function drawDefault() {
-                if (!active) throw new Error("SVG drawing helpers can only be used during their callback");
+                assertActive(active);
                 const center = { cx: point.x, cy: point.y };
                 if (paintRadius > radius) {
                     const ring = { ...center, stroke: color(view, "link"), "stroke-width": outlineWidth };
@@ -112,7 +105,7 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
                 } else add("circle", { ...center, r: radius, fill }, group);
             }
             if (drawNode) {
-                try { drawNode({ group, view, center: Object.freeze(point), radius, outerRadius: paintRadius, drawDefault }); }
+                try { drawNode({ group, painter: svgPainter(add, group, () => assertActive(active)), view, center: Object.freeze(point), radius, outerRadius: paintRadius, drawDefault }); }
                 finally { active = false; }
             } else drawDefault();
             const text = lineText(view.node.label ?? view.node.id);

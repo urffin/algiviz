@@ -79,3 +79,16 @@ export function createClipId(prefix: string) {
         return id;
     };
 }
+
+// SVG DOMs without a 2D context can still reserve space for labels.
+export function estimatedMetrics(baseFont: string) {
+    return {
+        font: baseFont,
+        measureText(text: string) {
+            const size = Number(/([\d.]+)px/.exec(this.font)?.[1]) || 12;
+            const width = Array.from(text).length * size * 0.65;
+            return { width, actualBoundingBoxLeft: width / 2, actualBoundingBoxRight: width / 2,
+                actualBoundingBoxAscent: size / 2, actualBoundingBoxDescent: size / 2 };
+        }
+    };
+}

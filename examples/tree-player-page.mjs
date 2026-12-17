@@ -4,32 +4,25 @@ import { createTreeRenderer as createSvgTree } from '@grundyjs/algiviz/svg/tree'
 import { createTreeRenderer as createCanvasTree } from '@grundyjs/algiviz/canvas/tree';
 import { createCanvasViewport } from '@grundyjs/algiviz/canvas/viewport';
 import { prepareTreeSession, treeRewindCapacity } from './tree-player-session.mjs';
-
-// Both callbacks use the same logical coordinates, including mid-rotation.
-function rootMark({ center, radius, view }) {
-    return { x: center.x - radius * .32, y: center.y - radius * .76,
-        width: radius * .64, height: radius * .14, fill: view.result || view.role === 'active' ? '#101827' : '#83e6cf' };
-}
+import { drawMarkedEdge } from './edge-marker.mjs';
 
 export function mountTreePlayerDemo() {
     const canvas = document.querySelector('canvas'), status = document.querySelector('#status'), modeInput = document.querySelector('#mode');
     const stage = document.querySelector('.stage'), svg = stage.querySelector('svg'), backend = document.querySelector('#backend');
-    const settings = { theme: 'dark', emptySlots: 'visible', nodeRadius: 20, nodeLabelFont: 'bold 15px sans-serif' };
+    const settings = {
+        theme: 'dark', emptySlots: 'visible', nodeRadius: 20, nodeLabelFont: 'bold 15px sans-serif',
+        drawNode({ painter, view, center, radius, drawDefault }) {
+            drawDefault();
+            if (view.root) painter.rect({
+                x: center.x - radius * .32, y: center.y - radius * .76,
+                width: radius * .64, height: radius * .14,
+                fill: view.result || view.role === 'active' ? '#101827' : '#83e6cf'
+            });
+        },
+        drawEdge: drawMarkedEdge,
+    };
     const outlines = { doubleOutlineNodeIds: ['n1'] };
-    const canvasTree = createCanvasTree({ ...settings, drawNode(drawing) {
-        drawing.drawDefault();
-        if (!drawing.view.root) return;
-        const { x, y, width, height, fill } = rootMark(drawing);
-        drawing.ctx.fillStyle = fill;
-        drawing.ctx.fillRect(x, y, width, height);
-    } });
-    const svgTree = createSvgTree({ ...settings, drawNode(drawing) {
-        drawing.drawDefault();
-        if (!drawing.view.root) return;
-        const mark = drawing.group.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        for (const [key, value] of Object.entries(rootMark(drawing))) mark.setAttribute(key, value);
-        drawing.group.append(mark);
-    } });
+    const canvasTree = createCanvasTree(settings), svgTree = createSvgTree(settings);
     let player, viewport, mode = 'generator', restoreRequest = 0;
     const showError = error => { document.querySelector('#error').textContent = error instanceof Error ? error.message : String(error); };
     function redraw() {

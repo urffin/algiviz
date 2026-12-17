@@ -1,4 +1,4 @@
-import type { GraphObjects, GraphNodeView, GraphEdgeView } from "../graph/types.js";
+import type { GraphObjects, GraphNodeView, GraphEdgeView } from "./types.js";
 import type { SceneFrame } from "../scene/index.js";
 
 type Point = Readonly<{ x: number; y: number }>;
@@ -37,7 +37,7 @@ function sameRoute(before: GraphEdgeView, after: GraphEdgeView): boolean {
         || (!directed && before.from === after.to && before.to === after.from);
 }
 
-/** Build a complete numeric drawing plan before making any Canvas calls. */
+/** Build a complete numeric drawing plan before making any drawing calls. */
 export function graphGeometry(scene: SceneFrame<GraphObjects, undefined>, width: number, height: number, nodeRadius: number, topologyTransitions: boolean,
     edgeBend?: (this: void, view: GraphEdgeView) => number | undefined) {
     const p = scene.progress;

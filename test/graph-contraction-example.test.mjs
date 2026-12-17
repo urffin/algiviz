@@ -116,11 +116,11 @@ for (const mode of ['generator', 'history']) {
     });
 }
 
-test('edge contraction page resolves its four public entries from the local build', async () => {
+test('edge contraction page resolves its public entries from the local build', async () => {
     const html = await readFile(new URL('../examples/graph-contraction.html', import.meta.url), 'utf8');
     const { imports } = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
     const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-    for (const entry of ['graph', 'canvas/graph', 'canvas/viewport', 'player']) {
+    for (const entry of ['graph', 'canvas/graph', 'svg/graph', 'playback', 'canvas/viewport', 'player']) {
         assert.equal(imports[pkg.name + '/' + entry], '.' + pkg.exports['./' + entry].import);
     }
     assert.match(html, /src="\.\/graph-contraction-demo\.mjs"/);

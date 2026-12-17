@@ -1,43 +1,40 @@
+import type * as Shared from "../tree/render.js";
 import type { Frame } from "../playback/types.js";
-import type { TreeInput, TreePosition, TreeKind, TreeNodeView, TreeSnapshot } from "../tree/types.js";
+import type { TreeInput, TreePosition, TreeKind, TreeSnapshot } from "../tree/types.js";
 import { withDrawCallback } from "./draw-callback.js";
-import type { NodePaint, Point } from "../tree/geometry.js";
+import type { NodePaint } from "../tree/geometry.js";
 import { lineText } from "../tree/labels.js";
-import { createTreeRendererFor, dimension, linkWidth, type TreeSettings, type TreeRenderOptions, type TreeRenderSize } from "../tree/render.js";
+import { createTreeRendererFor, edgeDrawing, dimension, linkWidth, type TreeRenderOptions, type TreeRenderSize } from "../tree/render.js";
 
 export type { TreePalette, TreeRenderOptions, TreeRenderSize } from "../tree/render.js";
-export interface TreeNodeDrawContext<N = unknown> {
-    readonly ctx: CanvasRenderingContext2D;
-    readonly view: TreeNodeView<N>;
-    readonly center: Point;
-    readonly radius: number;
-    readonly outerRadius: number;
-    readonly drawDefault: () => void;
-}
-export type TreeNodeDrawer<N = unknown> = (this: void, drawing: TreeNodeDrawContext<N>) => void;
-export interface TreeRendererOptions<N = unknown> extends TreeSettings<TreeNodeDrawer<N>> {}
+type Native = { readonly ctx: CanvasRenderingContext2D };
+export type TreeNodeDrawContext<N = unknown> = Shared.TreeNodeDrawContext<N, Native>;
+export type TreeEdgeDrawContext<L = unknown> = Shared.TreeEdgeDrawContext<L, Native>;
+export type TreeNodeDrawer<N = unknown> = Shared.TreeNodeDrawer<N, Native>;
+export type TreeEdgeDrawer<L = unknown> = Shared.TreeEdgeDrawer<L, Native>;
+export type TreeRendererOptions<N = unknown, L = unknown> = Shared.TreeRendererOptions<N, L, Native>;
 export interface TreeRenderer {
     layout<N, L>(tree: TreeInput<N, L>): readonly TreePosition[];
     render<N, L, Kind extends TreeKind, Event>(context: CanvasRenderingContext2D,
         frame: Frame<TreeSnapshot<N, L, Kind>, Event>, size: TreeRenderSize, options?: TreeRenderOptions): void;
 }
-export interface TreeRendererWithNodeData<N> {
+export interface TreeRendererWithNodeData<N, LinkData = unknown> {
     readonly layout: TreeRenderer["layout"];
-    readonly render: <L, Kind extends TreeKind, Event>(context: CanvasRenderingContext2D,
+    readonly render: <L extends LinkData, Kind extends TreeKind, Event>(context: CanvasRenderingContext2D,
         frame: Frame<TreeSnapshot<N, L, Kind>, Event>, size: TreeRenderSize, options?: TreeRenderOptions) => void;
 }
 
 /** Optional full-bitmap renderer. Layout is explicit; the caller records positions in its trace. */
-export function createTreeRenderer(options: TreeRendererOptions & { readonly drawNode?: undefined }): TreeRenderer;
-export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRendererWithNodeData<N>;
+export function createTreeRenderer(options: TreeRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }): TreeRenderer;
+export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;
 export function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
-export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRenderer {
-    return createTreeRendererFor<CanvasRenderingContext2D, TreeNodeDrawer>(options, (ctx, { width, height }, prepare) => {
+export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRenderer {
+    return createTreeRendererFor<CanvasRenderingContext2D, Native>(options, (ctx, { width, height }, prepare) => {
         const bitmapWidth = dimension(ctx.canvas.width), bitmapHeight = dimension(ctx.canvas.height);
         if (width === 0 || height === 0 || bitmapWidth === 0 || bitmapHeight === 0) return;
         const sx = bitmapWidth / width, sy = bitmapHeight / height;
         if (![sx, sy].every(n => Number.isFinite(n) && n > 0)) throw new RangeError("Tree bitmap transform is not representable");
-        const { geometry, colors, color, measure, nodeLabelFont, drawNode, labelWidth } = prepare();
+        const { geometry, colors, color, measure, nodeLabelFont, drawNode, drawEdge, labelWidth } = prepare();
         ctx.save();
         let failed = false, primary: unknown;
         try {
@@ -60,7 +57,13 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
                 ctx.globalAlpha = link.presence; ctx.strokeStyle = color(link.view, "link");
                 ctx.lineWidth = linkWidth(link);
                 const [a, b, c, d] = link.curve;
-                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.bezierCurveTo(b.x, b.y, c.x, c.y, d.x, d.y); ctx.stroke();
+                if (!drawEdge) {
+                    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.bezierCurveTo(b.x, b.y, c.x, c.y, d.x, d.y); ctx.stroke();
+                } else {
+                    withDrawCallback(ctx, (_, painter) => {
+                        drawEdge({ ctx, ...edgeDrawing(painter, link, color(link.view, "link")) });
+                    });
+                }
             }
             ctx.strokeStyle = colors.emptySlot; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
             for (const slot of plan.slots) {
@@ -88,8 +91,8 @@ export function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRend
                 else {
                     const center = Object.freeze(node.point);
                     ctx.fillStyle = color(node.view, "node");
-                    withDrawCallback(ctx, assertActive => {
-                        drawNode({ ctx, view: node.view, center, radius: geometry.radius, outerRadius: node.paintRadius,
+                    withDrawCallback(ctx, (assertActive, painter) => {
+                        drawNode({ ctx, painter, view: node.view, center, radius: geometry.radius, outerRadius: node.paintRadius,
                             drawDefault() {
                                 assertActive();
                                 ctx.globalAlpha = node.presence;

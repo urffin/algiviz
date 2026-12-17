@@ -8,3 +8,5 @@ export type {
     TreeSnapshot, TreeEvent, TreeStep, TreeFrame, TreeTrace,
     TreeSceneOptions, TreeNodeView, TreeLinkView, TreeObjects
 } from "./types.js";
+export type { Painter, PathCommand, NodeDrawing, EdgeDrawing } from "../drawing/index.js";
+export type { TreeNodeDrawContext, TreeEdgeDrawContext, TreeNodeDrawer, TreeEdgeDrawer, TreeRendererOptions } from "./render.js";

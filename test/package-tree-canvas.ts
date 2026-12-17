@@ -1,8 +1,12 @@
+import type { TreeRendererOptions as SharedTreeOptions } from '@grundyjs/algiviz/tree';
+import type { Painter, NodeDrawing, EdgeDrawing } from '@grundyjs/algiviz/graph';
+import { createGraphRenderer as canvasGraph } from '@grundyjs/algiviz/canvas/graph';
+import { createGraphRenderer as svgGraph } from '@grundyjs/algiviz/svg/graph';
 import { createTreeRenderer as createSvgTree, type TreeNodeDrawer as SvgDrawer } from '@grundyjs/algiviz/svg/tree';
 import { createTreeRenderer, type TreePalette, type TreeRendererOptions, type TreeRenderer, type TreeRenderOptions, type TreeRenderSize } from '@grundyjs/algiviz/canvas/tree';
-import { createTreeTrace, type TreeFrame, type TreeSnapshot, type TreeEvent } from '@grundyjs/algiviz/tree';
+import { createTreeTrace, type TreeFrame, type TreeSnapshot, type TreeEvent, type Painter as TreePainter } from '@grundyjs/algiviz/tree';
 import { Player } from '@grundyjs/algiviz/player';
-export type PublicTreeCanvasTypes = [TreePalette, TreeRendererOptions, TreeRenderer, TreeRenderSize];
+export type PublicTreeCanvasTypes = [TreePainter, TreePalette, TreeRendererOptions, TreeRenderer, TreeRenderSize];
 const renderer: TreeRenderer = createTreeRenderer({ theme: 'light', emptySlots: 'visible', horizontalGap: 1, levelGap: 2, colors: { result: undefined } });
 const input = { kind: 'binary', rootId: 'A', nodes: [{ id: 'A', data: 42 }], links: [] } as const;
 const positions = renderer.layout(input);
@@ -67,4 +71,43 @@ export function checkTreeCanvas(host: HTMLElement, context: CanvasRenderingConte
     renderer.render(context, frame);
     // @ts-expect-error Offscreen host is not part of the first Canvas contract.
     renderer.render({} as OffscreenCanvasRenderingContext2D, frame, { width: 1, height: 1 });
+}
+
+export function portableDrawing(context: CanvasRenderingContext2D, svg: SVGSVGElement,
+    frame: TreeFrame<number, string>, wrong: TreeFrame<number, boolean>) {
+    function mark(painter: Painter, x: number, y: number) {
+        painter.circle({ x, y, radius: 3, fill: '#f80' });
+        painter.rect({ x, y, width: 4, height: 6, stroke: 'red' });
+        painter.line({ x1: 0, y1: 0, x2: x, y2: y, stroke: 'red', dash: [2, 2] });
+        painter.text({ text: 'T', x, y, font: '12px serif' });
+        painter.path({ commands: [['M', x, y], ['Q', 0, 0, x, y]], stroke: 'red' });
+        painter.polygon({ points: [{ x, y }, { x: 0, y }, { x, y: 0 }], fill: 'pink' });
+        // @ts-expect-error Missing end point of the cubic.
+        painter.path({ commands: [['C', 1, 2, 3, 4]] });
+    }
+    const shared = {
+        theme: 'dark' as const,
+        drawNode({ center, painter, drawDefault }: NodeDrawing<unknown>) {
+            drawDefault();
+            mark(painter, center.x, center.y);
+        },
+        drawEdge({ painter, curve, drawStroke }: EdgeDrawing<unknown>) {
+            drawStroke();
+            mark(painter, curve[0].x, curve[0].y);
+        }
+    };
+    canvasGraph(shared); svgGraph(shared); createTreeRenderer(shared); createSvgTree(shared);
+    const settings: SharedTreeOptions<number, string> = {
+        ...shared,
+        drawEdge({ view, drawStroke }) {
+            drawStroke(view.link.data === 'dotted' ? { dash: [1, 3] } : undefined);
+        }
+    };
+    const size = { width: 640, height: 400 };
+    createSvgTree(settings).render(svg, frame, size);
+    createTreeRenderer(settings).render(context, frame, size);
+    // @ts-expect-error The typed link callback requires string data.
+    createSvgTree(settings).render(svg, wrong, size);
+    // @ts-expect-error Native Canvas operations cannot be passed to SVG.
+    createSvgTree({ theme: 'light', drawEdge({ ctx }) { ctx.stroke(); } });
 }

@@ -1,4 +1,4 @@
-# Graph API: /graph and /canvas/graph
+# Graph API for /graph, /canvas/graph and /svg/graph
 
 [Русский](ru/graph-api.md) · [Architecture sketch](graph-contract.md) · [Scene](scene.md) · [Compatibility](api-compatibility.md)
 
@@ -17,13 +17,10 @@ their pre-caption scope and are not added to that count.
 ## Scope and entry boundary
 
 `/graph` exports **createGraphTrace**, **createDynamicGraphTrace** and
-**graphScene**, plus 26 types. The next block covers the fixed trace and shared
+**graphScene**, plus graph and drawing types. The next block covers the fixed trace and shared
 types. The [dynamic API reference](graph-dynamic-topology.md#public-api) covers
 the four dynamic types. The module stays synchronous and DOM-free (ES2022).
-`/canvas/graph` independently exports **createGraphRenderer** and its four
-types. It may import `/graph` and `/scene`; the reverse dependency is forbidden.
-Importing either entry must not access DOM globals; calling the Canvas renderer
-requires Canvas 2D. Graph exports stay on their dedicated import paths.
+`/canvas/graph` and `/svg/graph` export **createGraphRenderer**. Both imports work without a DOM. The `/graph` module loads neither renderer.
 
 The first trace has fixed, finite topology. Empty/disconnected graphs, mixed
 directed and undirected edges, loops, parallel edges and finite signed weights
@@ -329,6 +326,86 @@ Projection never reads progress, viewport dimensions, DPR or mutable DOM. Use
 `createSceneProjector(state => graphScene(state, { namespace: "main" }))` for
 existing bounded endpoint caching; change projector when its captured policy changes.
 
+## Shared graph drawing in Canvas and SVG
+
+Available in the repository build. Both renderers use the same positions, cubic curves, arrows,
+node captions and edge label placement, including callouts. In the
+[edge contraction example](../examples/graph-contraction-demo.mjs), switching redraws
+the current `player.frame` without replacing the Player. Pass the same frame and logical size
+to `canvas.render(ctx, frame, size)` or `svg.render(root, frame, size)`.
+The SVG renderer replaces the children of an SVG root and sets its viewBox. It uses
+Canvas text metrics when available and estimates glyph bounds otherwise. In an SVG DOM
+without Canvas, label placement can therefore differ.
+
+```ts
+import type { GraphRendererOptions } from "@grundyjs/algiviz/graph";
+import { createGraphRenderer as canvasGraph } from "@grundyjs/algiviz/canvas/graph";
+import { createGraphRenderer as svgGraph } from "@grundyjs/algiviz/svg/graph";
+
+type Edge = { kind: "failure" | "transition" };
+type Node = { terminal: boolean };
+const options: GraphRendererOptions<Edge, Node> = {
+    theme: "light",
+    edgeLabels: { placement: "auto", fallback: "callout" },
+    drawNode({ painter, view, center, radius, drawDefault }) {
+        drawDefault();
+        if (view.node.data?.terminal) {
+            painter.circle({ x: center.x + radius, y: center.y, radius: 3, fill: "#047857" });
+        }
+    },
+    drawEdge({ view, drawStroke, drawArrow }) {
+        drawStroke(view.edge.data?.kind === "failure" ? { dash: [5, 4] } : undefined);
+        drawArrow();
+    }
+};
+const canvas = canvasGraph(options);
+const svg = svgGraph(options);
+```
+
+Import portable `GraphNodeDrawer<N>`, `GraphEdgeDrawer<E>` and `GraphRendererOptions<E, N>`
+from `/graph`. Edge data comes first to preserve existing single-argument calls.
+For native drawing, Canvas callbacks also receive `ctx` (`CanvasRenderingContext2D`).
+SVG callbacks receive `group` (`SVGGElement`). Append elements to this group to
+keep the current node or edge's stacking order and opacity. Each render creates
+fresh groups. Use `painter` alone for decorations shared by both backends.
+
+`drawNode` receives `painter`, `view`, `center`, `radius`, `drawDefault()` and `drawRing({ color, width, inset })`.
+The ring starts at the outer edge of the node and extends inward. Width defaults to 1,
+inset to 0 in logical pixels. A ring with no space left for its centerline is skipped.
+`drawEdge` receives `painter`, `view`, `curve`, `arrow`, `drawStroke()` and `drawArrow()`.
+Each helper is optional, runs in call order and expires when the callback returns.
+Omit the helpers to replace or hide the body or route. Labels are drawn separately,
+and placement still uses the stock radius and curve.
+
+### Portable drawing
+
+Both callbacks receive `painter` on Graph and Tree. Its methods run immediately in
+logical pixels with the current object's opacity. Draw before or after a stock helper
+to choose the stacking order. Stock labels follow the callback. Decorations do not
+reserve space for automatic labels. Do not retain `painter` or its methods after return.
+
+| Method | Geometry or content |
+| --- | --- |
+| `painter.circle` | `{ x, y, radius }` |
+| `painter.rect` | `{ x, y, width, height }` from the top left |
+| `painter.line` | `{ x1, y1, x2, y2 }` |
+| `painter.polygon` | `{ points: [{ x, y }, ...] }` with at least three points |
+| `painter.path` | `{ commands: [["M", x, y], ["L", x2, y2], ...] }` |
+| `painter.text` | `{ x, y, text, fill?, font?, align? }` on the alphabetic baseline |
+
+Supply `fill` and/or `stroke` in the same object. A stroke alone leaves the interior
+empty. With neither color, shapes default to black fill and lines to black stroke.
+Use positive `lineWidth` (default 1) and nonnegative lengths in `dash`.
+Text defaults to black, `12px sans-serif` and `center`. Other alignments are
+`left` and `right`. Use finite coordinates and nonnegative sizes. Paths start with
+`M` and accept absolute `M`, `L`, `Q` (control, end), `C` (two controls, end)
+and `Z` commands. Each point contributes two numbers.
+
+Import `Painter`, `PathCommand`, `NodeDrawing<View>` and `EdgeDrawing<View>` as
+types from either `/graph` or `/tree`. The latter two describe the fields common to
+both structures. [One edge callback](../examples/edge-marker.mjs) marks the midpoint
+of a changing curve in both demos. The optional Graph arrow helper is specific to Graph.
+
 ## Declarations: /canvas/graph
 
 The renderer is available since 1.1.0 and highlights results in green in both
@@ -349,8 +426,9 @@ export interface GraphPalette {
     readonly queued: string;
     readonly result: string;
 }
-export interface GraphRendererOptions<E = unknown> {
+export interface GraphRendererOptions<E = unknown, N = unknown> {
     readonly theme: "light" | "dark";
+    readonly drawNode?: GraphNodeDrawer<N> | undefined;
     readonly drawEdge?: GraphEdgeDrawer<E> | undefined;
     readonly edgeBend?: GraphEdgeBender<E> | undefined;
     readonly colors?: { readonly [K in keyof GraphPalette]?: string | undefined } | undefined;
@@ -372,9 +450,9 @@ export interface GraphRenderer {
     render<N, E, Event>(context: CanvasRenderingContext2D, frame: Frame<GraphSnapshot<N, E>, Event>, size: GraphRenderSize): void;
 }
 export declare function createGraphRenderer(
-    options: GraphRendererOptions & { readonly drawEdge?: undefined; readonly edgeBend?: undefined }
+    options: GraphRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined; readonly edgeBend?: undefined }
 ): GraphRenderer;
-export declare function createGraphRenderer<E>(options: GraphRendererOptions<E>): GraphRendererWithEdgeData<E>;
+export declare function createGraphRenderer<E, N = unknown>(options: GraphRendererOptions<E, N>): GraphRendererWithData<E, N>;
 export declare function createGraphRenderer(options: GraphRendererOptions): GraphRenderer;
 ```
 
@@ -390,8 +468,7 @@ node/edge color**. Result is green in both stock themes (dark `#34d399`, light
 `#047857`). Unknown roles use base color unless overridden. Text uses `text`.
 Result membership does not force incident edges/nodes into the result.
 
-`render` paints one complete bitmap; it is not a scene-composition handler. SVG,
-custom Canvas regions and mixed structures use graphScene plus their own handlers.
+Canvas `render` paints a complete bitmap. For custom Canvas regions and mixed structures, use graphScene and your own handlers.
 `size` is the logical content width/height, such as the width/height returned by
 createCanvasViewport.resize. The application owns canvas CSS, bitmap sizing,
 resize observation and redraw scheduling. The renderer owns none of them and

@@ -130,4 +130,5 @@ test('new entry points do not import any bundled algorithms', () => {
     visit(new URL('../dist/svg/grid.js', import.meta.url));
     visit(new URL('../dist/svg/list.js', import.meta.url));
     visit(new URL('../dist/svg/tree.js', import.meta.url));
+    visit(new URL('../dist/svg/graph.js', import.meta.url));
 });

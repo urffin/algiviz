@@ -102,7 +102,7 @@ for (const width of [960, 390]) {
             click(doc, 'next'); click(doc, 'next'); click(doc, 'next'); ensure(log.circles.length === 3, 'Second insertion view missing');
             click(doc, 'restart'); ensure(log.circles.length === 2 && green(canvas) === 0, 'Restart retained insertion/result');
         });
-        await check(`${width}px · ${mode}: switch with double outline, drawNode, resize and replay`, async () => {
+        await check(`${width}px · ${mode}: switch with double outline, drawNode, drawEdge, resize and replay`, async () => {
             click(doc, 'restart');
             switchTo('SVG');
             try {
@@ -114,6 +114,10 @@ for (const width of [960, 390]) {
                 switchTo('Canvas'); click(doc, 'next'); switchTo('SVG');
                 ensure(svg.innerHTML === insertion, 'Replay changed insertion');
                 click(doc, 'next'); click(doc, 'next'); checkTree('n2', true);
+                ensure(svg.querySelectorAll('[data-edge="upper"] polygon').length === 1, 'Rotation marker missing');
+                const rotation = svg.innerHTML;
+                switchTo('Canvas'); click(doc, 'previous'); click(doc, 'next'); switchTo('SVG');
+                ensure(svg.innerHTML === rotation, 'drawEdge changed after replay');
                 click(doc, 'next'); click(doc, 'next');
                 ensure(svg.querySelectorAll('[data-node][fill="#34d399"]').length === 3, 'Missing SVG result');
                 const result = svg.innerHTML;
@@ -137,7 +141,8 @@ for (const width of [960, 390]) {
             switchTo('SVG');
             try {
                 checkTree('n2', true);
-                ensure(svg.querySelectorAll('path[opacity="0.5"]:not([stroke-dasharray])').length === 2, 'SVG crossfade lost');
+                ensure(svg.querySelectorAll('[data-edge][opacity="0.5"] path').length === 2, 'SVG crossfade lost');
+                ensure(svg.querySelectorAll('[data-edge="upper"][opacity="0.5"] polygon').length === 2, 'Missing markers on changing links');
                 const nodes = [...svg.querySelectorAll('[data-node]')];
                 for (const [i, node] of nodes.entries()) {
                     const circle = node.querySelector('circle'), [x, y, radius] = log.circles[i].point;

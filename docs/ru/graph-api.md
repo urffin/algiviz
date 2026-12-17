@@ -1,4 +1,4 @@
-# API графа: /graph и /canvas/graph
+# API графа в /graph, /canvas/graph и /svg/graph
 
 [English](../graph-api.md) · [Архитектурный эскиз](graph-contract.md) · [Сцены](scene.md) · [Совместимость](api-compatibility.md)
 
@@ -17,13 +17,10 @@
 ## Объём и границы entry
 
 `/graph` экспортирует **createGraphTrace**, **createDynamicGraphTrace**,
-**graphScene** и 26 типов. Следующий блок описывает фиксированный trace и
+**graphScene** и типы графа и отрисовки. Следующий блок описывает фиксированный trace и
 общие типы. Четыре динамических типа описаны в [справочнике](graph-dynamic-topology.md#публичный-api).
 Модуль остаётся синхронным и независимым от DOM (декларации ES2022).
-`/canvas/graph` отдельно экспортирует **createGraphRenderer**
-и четыре своих типа. Он может импортировать `/graph` и `/scene`; обратная
-зависимость запрещена. Импорт обоих entry не обращается к DOM globals; вызов
-Canvas-рендерера требует Canvas 2D. Экспорты графа остаются на отдельных путях импорта.
+`/canvas/graph` и `/svg/graph` экспортируют **createGraphRenderer**. Оба рендерера можно импортировать без DOM. Модуль `/graph` не загружает код рендереров.
 
 Первый trace имеет фиксированную конечную топологию. Поддерживаются пустой и
 несвязный граф, смесь направленных/ненаправленных рёбер, петли, параллельные рёбра
@@ -329,6 +326,89 @@ progress, размер viewport, DPR или mutable DOM. Для нынешнег
 используем `createSceneProjector(state => graphScene(state, { namespace: "main" }))`;
 при смене захваченной политики создаём новый projector.
 
+## Общая отрисовка графа в Canvas и SVG
+
+Доступно в сборке из репозитория. Оба рендерера используют общий расчёт координат,
+кривых, стрелок, подписей вершин и рёбер, включая выноски. В
+[примере стягивания ребра](../../examples/graph-contraction-demo.mjs) переключатель
+перерисовывает текущий `player.frame`, сохраняя экземпляр Player. Передавайте один и тот же
+кадр и логический размер в `canvas.render(ctx, frame, size)` или `svg.render(root, frame, size)`.
+SVG-рендерер заменяет дочерние элементы корневого SVG и устанавливает viewBox.
+Для измерения текста он использует Canvas, если тот доступен. В среде с SVG DOM без
+Canvas размеры символов оцениваются приближённо, поэтому размещение подписей может отличаться.
+
+```ts
+import type { GraphRendererOptions } from "@grundyjs/algiviz/graph";
+import { createGraphRenderer as canvasGraph } from "@grundyjs/algiviz/canvas/graph";
+import { createGraphRenderer as svgGraph } from "@grundyjs/algiviz/svg/graph";
+
+type Edge = { kind: "failure" | "transition" };
+type Node = { terminal: boolean };
+const options: GraphRendererOptions<Edge, Node> = {
+    theme: "light",
+    edgeLabels: { placement: "auto", fallback: "callout" },
+    drawNode({ painter, view, center, radius, drawDefault }) {
+        drawDefault();
+        if (view.node.data?.terminal) {
+            painter.circle({ x: center.x + radius, y: center.y, radius: 3, fill: "#047857" });
+        }
+    },
+    drawEdge({ view, drawStroke, drawArrow }) {
+        drawStroke(view.edge.data?.kind === "failure" ? { dash: [5, 4] } : undefined);
+        drawArrow();
+    }
+};
+const canvas = canvasGraph(options);
+const svg = svgGraph(options);
+```
+
+Для общих колбэков импортируйте `GraphNodeDrawer<N>`, `GraphEdgeDrawer<E>` и
+`GraphRendererOptions<E, N>` из `/graph`. Тип данных ребра идёт первым для совместимости
+с вызовами, где указан один тип. Для прямого доступа к Canvas колбэки получают
+`ctx` (`CanvasRenderingContext2D`), а для SVG — `group` (`SVGGElement`).
+Добавляйте элементы в эту группу, чтобы сохранить порядок слоёв и прозрачность
+текущего узла или ребра. При каждой отрисовке группы создаются заново.
+Чтобы один колбэк работал с обоими рендерерами, рисуйте через `painter`.
+
+`drawNode` получает `painter`, `view`, `center`, `radius`, `drawDefault()` и `drawRing({ color, width, inset })`.
+Кольцо рисуется внутрь от края узла. По умолчанию толщина равна 1, отступ равен 0
+в логических пикселях. Если для средней линии кольца нет места, оно пропускается.
+`drawEdge` получает `painter`, `view`, `curve`, `arrow`, `drawStroke()` и `drawArrow()`.
+Все функции отрисовки необязательны, выполняются в порядке вызова и доступны
+только во время колбэка. Их можно пропустить, чтобы скрыть или заменить тело узла
+или ребро. Подписи рисуются отдельно. При их размещении учитываются штатные радиус и кривая.
+
+### Общий интерфейс рисования
+
+В Graph и Tree оба колбэка получают `painter`. Методы рисуют сразу, в логических
+пикселях, с текущей прозрачностью объекта. Порядок вызовов определяет порядок
+слоёв. Штатные подписи рисуются после колбэка. При автоматическом размещении
+подписей рендерер не резервирует место для ваших фигур. После выхода из колбэка
+пользоваться `painter` и его методами нельзя.
+
+| Метод | Геометрия или содержимое |
+| --- | --- |
+| `painter.circle` | `{ x, y, radius }` |
+| `painter.rect` | `{ x, y, width, height }` от левого верхнего угла |
+| `painter.line` | `{ x1, y1, x2, y2 }` |
+| `painter.polygon` | `{ points: [{ x, y }, ...] }` из трёх и более точек |
+| `painter.path` | `{ commands: [["M", x, y], ["L", x2, y2], ...] }` |
+| `painter.text` | `{ x, y, text, fill?, font?, align? }` с алфавитной базовой линией |
+
+В этом же объекте задайте заливку `fill` или обводку `stroke`. Можно задать обе.
+Если указать только обводку, заливки не будет. Без цвета фигуры получают чёрную
+заливку, линии — чёрную обводку. Толщина `lineWidth` положительна, по умолчанию 1.
+В массиве `dash` задайте неотрицательные длины штрихов и промежутков. По умолчанию
+текст чёрный, шрифт `12px sans-serif`, выравнивание `center`. Также доступны `left`
+и `right`. Координаты должны быть конечными, размеры — неотрицательными.
+Путь начинается с `M`. Доступны абсолютные команды `M`, `L`, `Q` (контрольная точка
+и конец), `C` (две контрольные точки и конец) и `Z`. Каждая точка задаётся парой чисел.
+
+Из `/graph` или `/tree` можно импортировать типы `Painter`, `PathCommand`,
+`NodeDrawing<View>` и `EdgeDrawing<View>`. Последние два описывают общие поля
+колбэков для обеих структур. В обоих демо [один колбэк](../../examples/edge-marker.mjs)
+отмечает середину движущейся кривой. Функция отрисовки стрелки есть только в Graph.
+
 ## Декларации: /canvas/graph
 
 Рендерер доступен с 1.1.0 и выделяет результат зелёным в обеих темах.
@@ -348,8 +428,9 @@ export interface GraphPalette {
     readonly queued: string;
     readonly result: string;
 }
-export interface GraphRendererOptions<E = unknown> {
+export interface GraphRendererOptions<E = unknown, N = unknown> {
     readonly theme: "light" | "dark";
+    readonly drawNode?: GraphNodeDrawer<N> | undefined;
     readonly drawEdge?: GraphEdgeDrawer<E> | undefined;
     readonly edgeBend?: GraphEdgeBender<E> | undefined;
     readonly colors?: { readonly [K in keyof GraphPalette]?: string | undefined } | undefined;
@@ -371,9 +452,9 @@ export interface GraphRenderer {
     render<N, E, Event>(context: CanvasRenderingContext2D, frame: Frame<GraphSnapshot<N, E>, Event>, size: GraphRenderSize): void;
 }
 export declare function createGraphRenderer(
-    options: GraphRendererOptions & { readonly drawEdge?: undefined; readonly edgeBend?: undefined }
+    options: GraphRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined; readonly edgeBend?: undefined }
 ): GraphRenderer;
-export declare function createGraphRenderer<E>(options: GraphRendererOptions<E>): GraphRendererWithEdgeData<E>;
+export declare function createGraphRenderer<E, N = unknown>(options: GraphRendererOptions<E, N>): GraphRendererWithData<E, N>;
 export declare function createGraphRenderer(options: GraphRendererOptions): GraphRenderer;
 ```
 
@@ -389,8 +470,7 @@ export declare function createGraphRenderer(options: GraphRendererOptions): Grap
 `#047857`). Неизвестная роль без override имеет базовый цвет. Текст использует
 `text`. Выбор результата не включает автоматически смежные вершины/рёбра.
 
-`render` рисует полный bitmap, это не handler для композиции сцены. SVG,
-отдельные области Canvas и смесь структур используют graphScene и свои handlers.
+В Canvas `render` перерисовывает весь холст. Для отдельных областей и смешанных структур используйте graphScene и свои обработчики.
 `size` — логические ширина/высота содержимого, например width/height из
 createCanvasViewport.resize. Приложение владеет CSS Canvas, размером bitmap,
 наблюдением resize и планированием repaint. Рендерер этого не делает и не

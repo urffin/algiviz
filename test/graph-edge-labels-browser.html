@@ -2,17 +2,20 @@
 <html lang="en">
 <meta charset="utf-8">
 <title>AlgiViz · graph edge labels</title>
-<h1>Graph edge labels on Canvas</h1>
+<h1>Graph edge labels on Canvas and SVG</h1>
 <pre id="report" role="status">Running…</pre>
 <script type="importmap">
-{"imports":{"@grundyjs/algiviz/graph":"../dist/graph/index.js","@grundyjs/algiviz/canvas/graph":"../dist/canvas/graph.js","@grundyjs/algiviz/playback":"../dist/playback/index.js","@grundyjs/algiviz/player":"../dist/player/index.js"}}
+{"imports":{"@grundyjs/algiviz/tree":"../dist/tree/index.js","@grundyjs/algiviz/canvas/tree":"../dist/canvas/tree.js","@grundyjs/algiviz/svg/tree":"../dist/svg/tree.js","@grundyjs/algiviz/svg/graph":"../dist/svg/graph.js","@grundyjs/algiviz/graph":"../dist/graph/index.js","@grundyjs/algiviz/canvas/graph":"../dist/canvas/graph.js","@grundyjs/algiviz/playback":"../dist/playback/index.js","@grundyjs/algiviz/player":"../dist/player/index.js"}}
 </script>
 <script type="module">
+import { createGraphRenderer as createSvgGraph } from '@grundyjs/algiviz/svg/graph';
 import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';
 import { createTimeline } from '@grundyjs/algiviz/playback';
 import { Player } from '@grundyjs/algiviz/player';
 import { ahoLabelFrames, denseAhoLabelFrames, denseAhoRendererOptions } from './graph-edge-label-fixtures.mjs';
 
+import { checkDrawing } from './portable-drawing-browser.mjs';
+import { checkContraction } from './graph-switch-browser.mjs';
 const checks = [];
 function check(condition, name) {
     if (!condition) throw new Error(name);
@@ -70,7 +73,13 @@ try {
     }
     const options = { ...denseAhoRendererOptions, edgeLabels: { placement: 'auto' } };
     const ordinary = createGraphRenderer(options);
-    const callouts = createGraphRenderer({ ...options, edgeLabels: { placement: 'auto', fallback: 'callout' } });
+    const settings = { ...options, edgeLabels: { placement: 'auto', fallback: 'callout' },
+        drawNode({ view, drawDefault, drawRing }) {
+            drawDefault();
+            if (view.role === 'active') drawRing({ color: '#20283a', inset: 2, width: 1.5 });
+        }
+    };
+    const callouts = createGraphRenderer(settings), svgGraph = createSvgGraph(settings);
     const reference = new URLSearchParams(location.search).has('reference')
         ? (await import('../reference/dist/canvas/graph.js')).createGraphRenderer : undefined;
     const denseCases = [
@@ -90,13 +99,23 @@ try {
         const host = document.createElement('section');
         const title = document.createElement('h2');
         title.textContent = label;
-        host.append(title, target.canvas);
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', height);
+        host.append(title, target.canvas, svg);
         document.body.append(host);
-        const player = new Player(host, { autoHide: false, viewport: target.canvas, stepHistory: () => dense,
-            stepDurationMs: 100, finalHoldMs: 50, render(frame) {
+        let useSvg = false;
+        function draw(frame) {
+            target.canvas.hidden = useSvg;
+            svg.style.display = useSvg ? 'inline' : 'none';
+            if (useSvg) svgGraph.render(svg, frame, size);
+            else {
                 target.calls.length = 0;
                 callouts.render(target.ctx, frame, size);
             }
+        }
+        const player = new Player(host, { autoHide: false, viewport: target.canvas, stepHistory: () => dense,
+            stepDurationMs: 100, finalHoldMs: 50, render: draw
         });
         player.start();
         const initial = target.pixels();
@@ -113,6 +132,24 @@ try {
                 label + ' / ' + target.calls.length + '/16 labels, auto only ' + stock.calls.length + '/16, step ' + index);
             check(stock.calls.every((label, i) => JSON.stringify(label) === JSON.stringify(target.calls[i])),
                 label + ' / existing labels retain their positions');
+            const bitmap = target.pixels();
+            useSvg = true;
+            draw(player.frame);
+            const svgLabels = [...svg.querySelectorAll('text')].slice(0, 16);
+            check(svg.querySelectorAll('text').length === 33 && svgLabels.length === 16 && svgLabels.every((t, i) => {
+                const [value, x, y] = target.calls[i];
+                return t.textContent === value && Number(t.getAttribute('x')) === x && Number(t.getAttribute('y')) === y &&
+                    t.getBBox().width > 0;
+            }), label + ' / same 16 SVG labels and positions');
+            check(svg.querySelectorAll('line').length === 16 - stock.calls.length, label + ' / matching callouts');
+            check(svg.querySelectorAll('[data-edge] path[stroke-dasharray="5 4"]').length === 12 &&
+                svg.querySelectorAll('polygon').length === 28 &&
+                svg.querySelector('[data-node="' + (index ? 3 : 0) + '"] circle[stroke]') &&
+                svg.querySelector('[data-edge="fail:4"] path').getAttribute('stroke') === (index ? '#ae6700' : '#7862b8'),
+                label + ' / drawNode ring, drawEdge dash, arrows and highlight');
+            useSvg = false;
+            draw(player.frame);
+            check(player.frame === frame && same(bitmap, target.pixels()), label + ' / switch preserves frame and pixels');
             if (reference) {
                 const legacy = surface(width, height, dpr);
                 reference(options).render(legacy.ctx, frame, size);
@@ -128,11 +165,22 @@ try {
         seek(45);
         const active = target.pixels();
         checkFrame(1);
+        const marked = svg.innerHTML;
+        useSvg = true;
+        seek(0);
+        check(svg.querySelector('[data-node="0"] circle[stroke]') && svg.querySelectorAll('text').length === 33,
+            label + ' / SVG rewind restores root and all labels');
+        seek(45);
+        check(svg.innerHTML === marked, label + ' / SVG replay restores highlighted markup');
+        useSvg = false;
         seek(0);
         check(same(target.pixels(), initial), label + ' / seek restores the initial bitmap');
         seek(45);
         check(same(target.pixels(), active), label + ' / seek restores the highlighted failure link bitmap');
+        player.dispose();
     }
+    checkDrawing(check);
+    await checkContraction(check);
     report.textContent = checks.length + ' checks passed\n' + checks.join('\n');
 } catch (error) {
     report.textContent = 'FAILED after ' + checks.length + '\n' + error.stack;

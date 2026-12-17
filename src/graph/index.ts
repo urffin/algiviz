@@ -7,3 +7,8 @@ export type {
     GraphTrace, DynamicGraphEdit, DynamicGraphEvent, DynamicGraphStep, DynamicGraphTrace,
     GraphSceneOptions, GraphNodeView, GraphEdgeView, GraphObjects
 } from "./types.js";
+export type {
+    GraphNodeDrawContext, GraphNodeDrawer, GraphRingOptions, GraphEdgeDrawContext, GraphEdgeDrawer,
+    GraphEdgeBender, GraphEdgeStrokeOptions, GraphPalette, GraphRenderSize, GraphRendererOptions
+} from "./drawing.js";
+export type { Painter, PathCommand, NodeDrawing, EdgeDrawing } from "../drawing/index.js";

@@ -1,3 +1,5 @@
+import { createGraphRenderer as createSvgGraph } from '@grundyjs/algiviz/svg/graph';
+import type { GraphNodeDrawer, GraphEdgeDrawer, GraphRendererOptions as SharedOptions } from '@grundyjs/algiviz/graph';
 import { createGraphRenderer, type GraphRenderer, type GraphPalette, type GraphRendererOptions, type GraphRenderSize } from '@grundyjs/algiviz/canvas/graph';
 import { createGraphTrace, type GraphFrame, type GraphSnapshot, type GraphEvent } from '@grundyjs/algiviz/graph';
 import { createCanvasViewport } from '@grundyjs/algiviz/canvas/viewport';
@@ -87,4 +89,33 @@ export function checkGraphCanvasTypes(host: HTMLElement, canvas: HTMLCanvasEleme
     renderer.dispose();
     // @ts-expect-error Renderer options do not select an algorithm/layout solver.
     createGraphRenderer({ theme: 'dark', physics: true });
+}
+
+export function checkPortableCallbacks(ctx: CanvasRenderingContext2D, svg: SVGSVGElement,
+    frame: GraphFrame<number, string>, wrongNode: GraphFrame<boolean, string>, wrongEdge: GraphFrame<number, boolean>) {
+    const drawNode: GraphNodeDrawer<number> = ({ view, drawDefault, drawRing }) => {
+        drawDefault();
+        if (view.node.data === 1) drawRing({ color: "red", inset: 2 });
+    };
+    const drawEdge: GraphEdgeDrawer<string> = ({ view, drawStroke, drawArrow }) => {
+        drawStroke(view.edge.data === "failure" ? { dash: [4, 3] } : undefined);
+        drawArrow();
+    };
+    const settings: SharedOptions<string, number> = { theme: "dark", drawNode, drawEdge };
+    const canvasGraph = createGraphRenderer(settings), svgGraph = createSvgGraph(settings);
+    const size = { width: 640, height: 400 };
+    canvasGraph.render(ctx, frame, size);
+    svgGraph.render(svg, frame, size);
+    // @ts-expect-error Node types are inferred even with portable callbacks.
+    canvasGraph.render(ctx, wrongNode, size);
+    // @ts-expect-error Edge types are inferred too.
+    svgGraph.render(svg, wrongEdge, size);
+    // @ts-expect-error SVG rendering needs an SVG root.
+    svgGraph.render(ctx, frame, size);
+    // @ts-expect-error Node-only configuration also constrains the data.
+    createSvgGraph({ theme: "dark", drawNode }).render(svg, wrongNode, size);
+    createGraphRenderer({ theme: "dark", drawNode({ ctx }) { ctx.fill(); }, drawEdge({ ctx }) { ctx.stroke(); } });
+    createSvgGraph({ theme: "dark", drawNode({ group }) { group.append(); }, drawEdge({ group }) { group.append(); } });
+    // @ts-expect-error Canvas-specific code cannot be passed to SVG.
+    createSvgGraph({ theme: "dark", drawEdge({ ctx }) { ctx.stroke(); } });
 }

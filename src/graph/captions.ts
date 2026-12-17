@@ -1,4 +1,14 @@
-import type { GraphNodePaint, GraphEdgePaint } from "./graph-geometry.js";
+import type { GraphNodePaint, GraphEdgePaint } from "./geometry.js";
+
+export interface GraphTextContext {
+    measureText(text: string): {
+        width: number;
+        actualBoundingBoxLeft: number;
+        actualBoundingBoxRight: number;
+        actualBoundingBoxAscent: number;
+        actualBoundingBoxDescent: number;
+    };
+}
 
 type Point = Readonly<{ x: number; y: number }>;
 type Curve = readonly [Point, Point, Point, Point];
@@ -6,7 +16,7 @@ type Box = { left: number; top: number; right: number; bottom: number };
 interface Cell extends Box { width: number; height: number }
 export interface CaptionPaint extends Box { text: string; x: number; y: number; presence: number }
 type Leader = readonly [Point, Point];
-interface EdgeLabelPaint extends CaptionPaint { leader?: Leader }
+export interface EdgeLabelPaint extends CaptionPaint { leader?: Leader }
 
 function finite(value: number): number {
     if (!Number.isFinite(value)) throw new RangeError("Graph caption geometry is not representable");
@@ -23,7 +33,7 @@ function bounds(points: readonly Point[]): Box {
     return box(Math.min(...points.map(p => p.x)), Math.min(...points.map(p => p.y)),
         Math.max(...points.map(p => p.x)), Math.max(...points.map(p => p.y)));
 }
-function cell(ctx: CanvasRenderingContext2D, text: string): Cell | undefined {
+function cell(ctx: GraphTextContext, text: string): Cell | undefined {
     const m = ctx.measureText(text);
     if (!m || typeof m.width !== "number") return undefined;
     const width = finite(m.width);
@@ -132,10 +142,10 @@ function callout(edge: TextEdge, ink: Cell, width: number, height: number, occup
 }
 
 /** Place horizontal labels against the actual visible curves in logical pixels. */
-export function graphEdgeLabels(ctx: CanvasRenderingContext2D, nodes: readonly TextNode[], edges: readonly TextEdge[],
+export function graphEdgeLabels<E extends TextEdge>(ctx: GraphTextContext, nodes: readonly TextNode[], edges: readonly E[],
     radius: number, width: number, height: number, preferredSide: "left" | "right",
-    useCallouts: boolean): ReadonlyMap<TextEdge, EdgeLabelPaint> {
-    const placed = new Map<TextEdge, EdgeLabelPaint>();
+    useCallouts: boolean): ReadonlyMap<E, EdgeLabelPaint> {
+    const placed = new Map<E, EdgeLabelPaint>();
     const strokes = edges.filter(edge => edge.presence > 0);
     if (!strokes.some(edge => edge.text)) return placed;
     const visibleNodes = nodes.filter(node => node.presence > 0);
@@ -206,7 +216,7 @@ export function graphEdgeLabels(ctx: CanvasRenderingContext2D, nodes: readonly T
 }
 
 /** A pure per-frame placement plan apart from host text measurement. No retained winners. */
-export function graphCaptions(ctx: CanvasRenderingContext2D,
+export function graphCaptions(ctx: GraphTextContext,
     nodes: readonly TextNode[], edges: readonly TextEdge[],
     radius: number, width: number, height: number): readonly CaptionPaint[] {
     const requested = nodes.filter(n => n.presence > 0 && n.view.caption !== undefined)

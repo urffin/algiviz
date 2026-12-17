@@ -1,5 +1,6 @@
+import type { Painter, NodeDrawing, EdgeDrawing } from "../drawing/index.js";
 import type { Frame } from "../playback/types.js";
-import type { TreeInput, TreePosition, TreeKind, TreeSnapshot } from "./types.js";
+import type { TreeInput, TreePosition, TreeKind, TreeSnapshot, TreeNodeView, TreeLinkView } from "./types.js";
 import { treeScene } from "./scene.js";
 import { array, record, string } from "./validation.js";
 import { createSceneFrame } from "../scene/index.js";
@@ -18,7 +19,13 @@ export interface TreePalette {
     readonly queued: string;
     readonly result: string;
 }
-export interface TreeSettings<Drawer> {
+export type TreeNodeDrawContext<N = unknown, Native = unknown> = Native & NodeDrawing<TreeNodeView<N>> & {
+    readonly outerRadius: number;
+};
+export type TreeEdgeDrawContext<L = unknown, Native = unknown> = Native & EdgeDrawing<TreeLinkView<L>>;
+export type TreeNodeDrawer<N = unknown, Native = unknown> = (this: void, drawing: TreeNodeDrawContext<N, Native>) => void;
+export type TreeEdgeDrawer<L = unknown, Native = unknown> = (this: void, drawing: TreeEdgeDrawContext<L, Native>) => void;
+export interface TreeRendererOptions<N = unknown, L = unknown, Native = unknown> {
     readonly theme: "light" | "dark";
     readonly colors?: { readonly [K in keyof TreePalette]?: string | undefined } | undefined;
     readonly roleColors?: Readonly<Record<string, string>> | undefined;
@@ -26,7 +33,8 @@ export interface TreeSettings<Drawer> {
     readonly levelGap?: number | undefined;
     readonly emptySlots?: "hidden" | "visible" | undefined;
     readonly nodeCaptions?: "auto" | "hidden" | undefined;
-    readonly drawNode?: Drawer | undefined;
+    readonly drawNode?: TreeNodeDrawer<N, Native> | undefined;
+    readonly drawEdge?: TreeEdgeDrawer<L, Native> | undefined;
     readonly nodeRadius?: number | undefined;
     readonly nodeLabelFont?: string | undefined;
 }
@@ -55,9 +63,21 @@ export function linkWidth(link: LinkPaint): number {
     return link.view.result || link.view.role === "active" ? 3 : 1.5;
 }
 
-interface TreePlan<Drawer> {
+export function edgeDrawing(painter: Painter, link: LinkPaint, stroke: string): TreeEdgeDrawContext {
+    const [a, b, c, d] = link.curve;
+    return {
+        painter, view: link.view, curve: link.curve,
+        drawStroke: options => painter.path({
+            commands: [["M", a.x, a.y], ["C", b.x, b.y, c.x, c.y, d.x, d.y]],
+            stroke, lineWidth: linkWidth(link), dash: options?.dash
+        })
+    };
+}
+
+interface TreePlan<Native> {
     colors: TreePalette;
-    drawNode: Drawer | undefined;
+    drawNode: TreeNodeDrawer<unknown, Native> | undefined;
+    drawEdge: TreeEdgeDrawer<unknown, Native> | undefined;
     nodeLabelFont: string | undefined;
     labelWidth: number;
     geometry: ReturnType<typeof treeGeometry>;
@@ -65,10 +85,10 @@ interface TreePlan<Drawer> {
     measure(context: TreeTextContext): ReturnType<typeof treeLabels>;
 }
 
-export function createTreeRendererFor<Target, Drawer>(options: unknown,
-    draw: (target: Target, size: TreeRenderSize, prepare: () => TreePlan<Drawer>) => void) {
+export function createTreeRendererFor<Target, Native>(options: unknown,
+    paint: (target: Target, size: TreeRenderSize, prepare: () => TreePlan<Native>) => void) {
     const fields = record(options, ["theme", "colors", "roleColors", "horizontalGap", "levelGap", "emptySlots",
-        "nodeCaptions", "drawNode", "nodeRadius", "nodeLabelFont"], ["theme"]);
+        "nodeCaptions", "drawNode", "drawEdge", "nodeRadius", "nodeLabelFont"], ["theme"]);
     if (fields.theme !== "light" && fields.theme !== "dark") throw new TypeError("Tree renderer theme must be light or dark");
     const colors = { ...palettes[fields.theme] }, keys = Object.keys(colors) as (keyof TreePalette)[];
     if (fields.colors !== undefined) {
@@ -86,7 +106,9 @@ export function createTreeRendererFor<Target, Drawer>(options: unknown,
     if (fields.emptySlots !== undefined && fields.emptySlots !== "hidden" && fields.emptySlots !== "visible") throw new TypeError("Tree empty slots must be hidden or visible");
     if (fields.nodeCaptions !== undefined && fields.nodeCaptions !== "auto" && fields.nodeCaptions !== "hidden") throw new TypeError("Tree node captions must be auto or hidden");
     if (fields.drawNode !== undefined && typeof fields.drawNode !== "function") throw new TypeError("Tree drawNode must be a function");
-    const drawNode = fields.drawNode as Drawer | undefined;
+    const drawNode = fields.drawNode as TreeNodeDrawer<unknown, Native> | undefined;
+    if (fields.drawEdge !== undefined && typeof fields.drawEdge !== "function") throw new TypeError("Tree drawEdge must be a function");
+    const drawEdge = fields.drawEdge as TreeEdgeDrawer<unknown, Native> | undefined;
     const nodeRadius = fields.nodeRadius === undefined ? 16 : fields.nodeRadius;
     if (typeof nodeRadius !== "number") throw new TypeError("Tree node radius must be a number");
     if (!Number.isFinite(nodeRadius) || nodeRadius <= 0) throw new RangeError("Tree node radius must be finite and positive");
@@ -125,12 +147,16 @@ export function createTreeRendererFor<Target, Drawer>(options: unknown,
                 const before = treeScene(previous, { namespace: "tree" });
                 const after = treeScene(current, { namespace: "tree" });
                 if (previous.tree.kind !== current.tree.kind) throw new RangeError("Tree endpoint kinds must match");
-                draw(target, { width, height }, () => {
+                paint(target, { width, height }, () => {
                     const scene = createSceneFrame({ previous: before, current: after, progress, stepIndex: 0, event: undefined });
                     const geometry = treeGeometry(scene, previous, current, width, height, nodeRadius, horizontalGap, levelGap, outlined);
+                    if (drawEdge) for (const { curve } of geometry.links) {
+                        for (const point of curve) Object.freeze(point);
+                        Object.freeze(curve);
+                    }
                     const measure = (ctx: TreeTextContext) => treeLabels(ctx, geometry.nodes, geometry.links, geometry.slots,
                         width, height, captions, showSlots, nodeLabelFont);
-                    return { colors, drawNode, nodeLabelFont, geometry, color, measure, labelWidth: Math.max(1, geometry.radius * 1.8) };
+                    return { colors, drawNode, drawEdge, nodeLabelFont, geometry, color, measure, labelWidth: Math.max(1, geometry.radius * 1.8) };
                 });
             } finally { busy = false; }
         }

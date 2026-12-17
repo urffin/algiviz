@@ -19,10 +19,17 @@ Player. У обеих фабрик одинаковы `layout(tree)`, логич
 хранится внутри состояния приложения, как в демо, получите оба снимка через
 `mapFrame(player.frame, state => state.visual)`.
 
-Оба колбэка `drawNode` получают одинаковые `view`, абсолютные координаты
-`center`, радиус `radius` и внешний радиус `outerRadius`. Canvas передаёт
-`ctx`, а SVG — новую группу `group` типа `SVGGElement` с цветом заливки и
-прозрачностью узла. Добавьте элемент до `drawDefault()`, чтобы расположить
+Передайте одни и те же `drawNode` и `drawEdge` в Canvas и SVG.
+Все шесть методов `painter` описаны в [общем интерфейсе рисования](graph-api.md#общий-интерфейс-рисования).
+Типы `TreeRendererOptions<N, L>`, `TreeNodeDrawer<N>` и `TreeEdgeDrawer<L>` доступны из `/tree`.
+Для каждой видимой ветви доступны `view.link`, `curve` и `drawStroke({ dash })`.
+Во время поворота каждый видимый маршрут получает свой вызов. Пустые слоты рисуются отдельно.
+
+Оба колбэка получают `painter`. Для прямого доступа к рендереру Canvas также
+передаёт `ctx`, а SVG — новую группу `group` типа `SVGGElement` для текущего
+узла или маршрута. В `drawNode` доступны `view`, абсолютные координаты центра
+`center`, радиус `radius` и внешний радиус `outerRadius`.
+Добавьте элемент до `drawDefault()`, чтобы расположить
 его под узлом, или после, чтобы расположить поверх узла. Если опустить вызов,
 вы замените тело узла вместе с контурами. Основную подпись рендерер рисует
 после колбэка. Вызывать помощник можно только во время синхронного колбэка.
@@ -31,30 +38,24 @@ Player. У обеих фабрик одинаковы `layout(tree)`, логич
 import { createTreeRenderer as createCanvasTree } from "@grundyjs/algiviz/canvas/tree";
 import { createTreeRenderer as createSvgTree } from "@grundyjs/algiviz/svg/tree";
 
-const settings = { theme: "dark", nodeRadius: 20, nodeLabelFont: "bold 15px sans-serif" };
-const canvasTree = createCanvasTree({
-    ...settings,
-    drawNode({ ctx, view, center, radius, drawDefault }) {
+const settings = {
+    theme: "dark", nodeRadius: 20, nodeLabelFont: "bold 15px sans-serif",
+    drawNode({ painter, view, center, radius, drawDefault }) {
         drawDefault();
-        if (!view.root) return;
-        ctx.fillStyle = "#83e6cf";
-        ctx.fillRect(center.x - 5, center.y - radius + 4, 10, 3);
+        if (view.root) painter.rect({
+            x: center.x - 5, y: center.y - radius + 4,
+            width: 10, height: 3, fill: "#83e6cf"
+        });
+    },
+    drawEdge({ painter, view, curve, drawStroke }) {
+        drawStroke();
+        if (view.role === "active") {
+            painter.circle({ ...curve[0], radius: 3, fill: "#fbbf24" });
+        }
     }
-});
-const svgTree = createSvgTree({
-    ...settings,
-    drawNode({ group, view, center, radius, drawDefault }) {
-        drawDefault();
-        if (!view.root) return;
-        const mark = group.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "rect");
-        mark.setAttribute("x", String(center.x - 5));
-        mark.setAttribute("y", String(center.y - radius + 4));
-        mark.setAttribute("width", "10");
-        mark.setAttribute("height", "3");
-        mark.setAttribute("fill", "#83e6cf");
-        group.append(mark);
-    }
-});
+};
+const canvasTree = createCanvasTree(settings);
+const svgTree = createSvgTree(settings);
 
 function draw(backend, ctx, svg, frame, size) {
     const options = { doubleOutlineNodeIds: ["n1"] };
@@ -93,7 +94,7 @@ export interface TreePalette {
     readonly queued: string;
     readonly result: string;
 }
-export interface TreeRendererOptions<N = unknown> {
+export interface TreeRendererOptions<N = unknown, L = unknown> {
     readonly theme: "light" | "dark";
     readonly colors?: { readonly [K in keyof TreePalette]?: string | undefined } | undefined;
     readonly roleColors?: Readonly<Record<string, string>> | undefined;
@@ -104,6 +105,7 @@ export interface TreeRendererOptions<N = unknown> {
     readonly nodeRadius?: number | undefined;
     readonly nodeLabelFont?: string | undefined;
     readonly drawNode?: TreeNodeDrawer<N> | undefined;
+    readonly drawEdge?: TreeEdgeDrawer<L> | undefined;
 }
 export interface TreeRenderSize {
     readonly width: number;
@@ -122,9 +124,9 @@ export interface TreeRenderer {
     ): void;
 }
 export declare function createTreeRenderer(
-    options: TreeRendererOptions & { readonly drawNode?: undefined }
+    options: TreeRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }
 ): TreeRenderer;
-export declare function createTreeRenderer<N>(options: TreeRendererOptions<N>): TreeRendererWithNodeData<N>;
+export declare function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;
 export declare function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
 ```
 
@@ -485,7 +487,7 @@ cleanup и event-free history/async/Worker сохраняют нынешний �
 ## Валидация, состояние context и ошибки
 
 Factory проверяет envelope options, theme, palette overrides, собственные role
-colors, horizontalGap, levelGap, emptySlots, nodeCaptions, drawNode, nodeRadius и nodeLabelFont в этом порядке. Неверные/
+colors, horizontalGap, levelGap, emptySlots, nodeCaptions, drawNode, drawEdge, nodeRadius и nodeLabelFont в этом порядке. Неверные/
 отсутствующие theme, enums, containers, accessors, пустые/нестроковые colors дают
 TypeError. Неверный тип gap — TypeError, неположительный/неконечный gap — RangeError.
 Layout проверяет TreeInput как /tree, затем полные вычисленные позиции. Исходные
