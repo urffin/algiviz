@@ -1,5 +1,5 @@
-import type { TreeInput, TreePosition } from "../tree/types.js";
-import { captureTree } from "../tree/validation.js";
+import type { TreeInput, TreePosition } from "./types.js";
+import { captureTree } from "./validation.js";
 
 export function finite(value: number): number {
     if (!Number.isFinite(value)) throw new RangeError("Tree drawing geometry is not representable");

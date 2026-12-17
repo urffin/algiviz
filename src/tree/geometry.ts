@@ -1,6 +1,6 @@
-import type { TreeObjects, TreeNodeView, TreeLinkView, TreeSnapshot, TreeBinarySlot } from "../tree/types.js";
+import type { TreeObjects, TreeNodeView, TreeLinkView, TreeSnapshot, TreeBinarySlot } from "./types.js";
 import type { SceneFrame } from "../scene/index.js";
-import { finite } from "./tree-layout.js";
+import { finite } from "./layout.js";
 
 export type Point = Readonly<{ x: number; y: number }>;
 export type Curve = readonly [Point, Point, Point, Point];

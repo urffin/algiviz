@@ -86,6 +86,11 @@
       "import": "./dist/worker/runtime.js",
       "default": "./dist/worker/runtime.js"
     },
+    "./svg/tree": {
+      "types": "./dist/svg/tree.d.ts",
+      "import": "./dist/svg/tree.js",
+      "default": "./dist/svg/tree.js"
+    },
     "./canvas/tree": {
       "types": "./dist/canvas/tree.d.ts",
       "import": "./dist/canvas/tree.js",

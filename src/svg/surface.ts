@@ -32,6 +32,16 @@ export function replaceFrame(svg: SVGSVGElement, layer: DocumentFragment, width:
     svg.replaceChildren(layer);
 }
 
+// SVG's central baseline differs from Canvas's middle. Measure in logical units.
+export function baselineOffset(context: CanvasRenderingContext2D): number {
+    const middle = context.measureText("M");
+    if (Number.isFinite(middle.alphabeticBaseline)) return -middle.alphabeticBaseline;
+    context.textBaseline = "alphabetic";
+    const ascent = context.measureText("M").actualBoundingBoxAscent;
+    context.textBaseline = "middle";
+    return ascent - middle.actualBoundingBoxAscent;
+}
+
 export function createLabelMeasure() {
     const contextFor = createTextContext("alphabetic");
     return (doc: Document) => {
@@ -46,7 +56,7 @@ export function createLabelMeasure() {
 
 export function createSvgLayer(doc: Document) {
     const layer = doc.createDocumentFragment();
-    function add(tag: "rect" | "path" | "clipPath" | "text" | "g" | "circle",
+    function add<Tag extends keyof SVGElementTagNameMap>(tag: Tag,
         attributes: Record<string, string | number>, parent: ParentNode = layer) {
         const node = doc.createElementNS("http://www.w3.org/2000/svg", tag);
         for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));

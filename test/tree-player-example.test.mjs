@@ -110,7 +110,7 @@ test('tree Player example: public imports, both tree pages remain discoverable a
     const [html, index, old, algorithm, page, session] = await Promise.all(['examples/tree-player.html', 'examples/index.html', 'examples/tree.html',
         'examples/tree-player-algorithm.mjs', 'examples/tree-player-page.mjs', 'examples/tree-player-session.mjs'].map(read));
     const map = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
-    for (const entry of ['tree', 'canvas/tree', 'player', 'canvas/viewport']) assert.ok(map['@grundyjs/algiviz/' + entry]);
+    for (const entry of ['tree', 'canvas/tree', 'svg/tree', 'playback', 'player', 'canvas/viewport']) assert.ok(map['@grundyjs/algiviz/' + entry]);
     assert.ok(!/from ['"][^'"]*(?:\/src\/|\/dist\/)/.test(algorithm + page + session));
     assert.match(html, /href="\.\/tree.html"/); assert.match(index, /href="\.\/tree-player.html"/); assert.match(index, /href="\.\/tree.html"/);
     assert.match(old, /tree-demo\.mjs/); assert.match(old, /<svg/); assert.match(html, /canvas[^>]+aria-label=/);

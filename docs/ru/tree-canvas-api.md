@@ -9,6 +9,67 @@ headless /tree остаётся отдельным. В npm 1.1.0 обоих entr
 [Исправление T1](../checks/tree-t1-fix-2026-11-19.json) · [Native-приёмка](../checks/tree-t1-native-2026-11-19.json).
 Ранние отчёты сохраняют свой исторический объём.
 
+## Переключение между Canvas и SVG (в разработке)
+
+В [демо вставки и поворота](../../examples/tree-player.html) используется один
+Player. У обеих фабрик одинаковы `layout(tree)`, логические размеры, расчёт
+переходов, размещение подписей и пустых слотов, цвета ролей и параметр кадра
+`doubleOutlineNodeIds`. Запишите позиции в снимки один раз. При переключении
+покажите выбранную поверхность и перерисуйте текущий кадр дерева. Если дерево
+хранится внутри состояния приложения, как в демо, получите оба снимка через
+`mapFrame(player.frame, state => state.visual)`.
+
+Оба колбэка `drawNode` получают одинаковые `view`, абсолютные координаты
+`center`, радиус `radius` и внешний радиус `outerRadius`. Canvas передаёт
+`ctx`, а SVG — новую группу `group` типа `SVGGElement` с цветом заливки и
+прозрачностью узла. Добавьте элемент до `drawDefault()`, чтобы расположить
+его под узлом, или после, чтобы расположить поверх узла. Если опустить вызов,
+вы замените тело узла вместе с контурами. Основную подпись рендерер рисует
+после колбэка. Вызывать помощник можно только во время синхронного колбэка.
+
+```js
+import { createTreeRenderer as createCanvasTree } from "@grundyjs/algiviz/canvas/tree";
+import { createTreeRenderer as createSvgTree } from "@grundyjs/algiviz/svg/tree";
+
+const settings = { theme: "dark", nodeRadius: 20, nodeLabelFont: "bold 15px sans-serif" };
+const canvasTree = createCanvasTree({
+    ...settings,
+    drawNode({ ctx, view, center, radius, drawDefault }) {
+        drawDefault();
+        if (!view.root) return;
+        ctx.fillStyle = "#83e6cf";
+        ctx.fillRect(center.x - 5, center.y - radius + 4, 10, 3);
+    }
+});
+const svgTree = createSvgTree({
+    ...settings,
+    drawNode({ group, view, center, radius, drawDefault }) {
+        drawDefault();
+        if (!view.root) return;
+        const mark = group.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "rect");
+        mark.setAttribute("x", String(center.x - 5));
+        mark.setAttribute("y", String(center.y - radius + 4));
+        mark.setAttribute("width", "10");
+        mark.setAttribute("height", "3");
+        mark.setAttribute("fill", "#83e6cf");
+        group.append(mark);
+    }
+});
+
+function draw(backend, ctx, svg, frame, size) {
+    const options = { doubleOutlineNodeIds: ["n1"] };
+    if (backend === "SVG") svgTree.render(svg, frame, size, options);
+    else canvasTree.render(ctx, frame, size, options);
+}
+```
+
+SVG-рендерер заменяет дочерние элементы корневого SVG и обновляет `viewBox`.
+При нулевой ширине или высоте он очищает содержимое. Импорт и расчёт позиций
+работают без DOM. Для отрисовки нужен SVG DOM. Без Canvas 2D размеры текста
+оцениваются приблизительно, поэтому могут отличаться ширина надписей и набор
+поместившихся подписей и пустых слотов. Требования к контексту и растровому
+изображению ниже относятся к Canvas.
+
 ## API и владение
 
 Factory возвращает методы layout и render. Layout вычисляет данные для явного
@@ -87,8 +148,8 @@ context, CSS или resize bitmap. Dispose нет. Render может удерж�
 Entry требует DOM-декларации из-за CanvasRenderingContext2D в render. Импорт и
 вызов layout не обращаются к DOM globals и не выделяют внешние ресурсы. Это не
 делает декларации entry ES2022-only. /tree остаётся независимым и DOM-free.
-OffscreenCanvas, SVG и retained DOM rendering здесь не выбраны; собственные
-backend используют treeScene. Обратной зависимости /tree от Canvas и изменений
+Для /canvas/tree нужен HTML Canvas 2D. Собственные
+рендереры могут использовать treeScene. Обратной зависимости /tree от Canvas и изменений
 /canvas, /canvas/graph, Player или прежних unions нет. Optional entry может загружать
 проверку/проекцию tree и generic scene matching, но не Player, Worker, array/graph
 backend или tree trace builder. Другие entry не загружают его без явного

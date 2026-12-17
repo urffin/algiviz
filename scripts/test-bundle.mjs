@@ -19,6 +19,8 @@ const runNpm = (args, cwd) => execFileSync(process.execPath, [npm, ...args], {
 const existing = ['playback', 'scene', 'array', 'canvas']
     .map(name => `export * from '@grundyjs/algiviz/${name}';`).join('\n');
 const sources = {
+    treeSvg: "export { createTreeRenderer } from '@grundyjs/algiviz/svg/tree';",
+    treeSvgDynamic: existing + "\nexport async function loadTreeSvg() { return import('@grundyjs/algiviz/svg/tree'); }",
     listSvg: "export { createListRenderer } from '@grundyjs/algiviz/svg/list';",
     listSvgDynamic: existing + "\nexport async function loadListSvg() { return import('@grundyjs/algiviz/svg/list'); }",
     svg: "export { createArrayRenderer } from '@grundyjs/algiviz/svg';",
@@ -125,20 +127,22 @@ try {
             const isSvg = path => path.includes('/dist/svg/');
             const gridSvg = name === 'gridSvg' || name === 'gridSvgDynamic';
             const listSvg = name === 'listSvg' || name === 'listSvgDynamic';
-            const staticSvg = ['svg', 'gridSvg', 'listSvg'].includes(name);
+            const treeSvg = name === 'treeSvg' || name === 'treeSvgDynamic';
+            const staticSvg = ['svg', 'gridSvg', 'listSvg', 'treeSvg'].includes(name);
+            assert.equal(allModules.some(path => path.endsWith('/dist/svg/tree.js')), treeSvg, name + ': SVG tree dependency');
             assert.equal(initialModules.some(isSvg), staticSvg, name + ': SVG in initial bundle');
-            assert.equal(allModules.some(isSvg), name === 'svg' || name === 'svgDynamic' || gridSvg || listSvg, name + ': SVG dependency');
+            assert.equal(allModules.some(isSvg), name === 'svg' || name === 'svgDynamic' || gridSvg || listSvg || treeSvg, name + ': SVG dependency');
             assert.equal(allModules.some(path => path.endsWith('/dist/svg/grid.js')), gridSvg, name + ': SVG grid dependency');
             assert.equal(allModules.some(path => path.endsWith('/dist/svg/list.js')), listSvg, name + ': SVG list dependency');
             if (staticSvg) assert.equal(allModules.some(path => path.includes('/dist/canvas/')), false,
                 'SVG imported a Canvas renderer');
-            if (gridSvg || listSvg) {
+            if (gridSvg || listSvg || treeSvg) {
                 assert.equal(allModules.some(path => path.endsWith('/dist/svg/index.js')), false);
                 if (name === 'gridSvgDynamic') assert.equal(initialModules.some(path => path.includes('/dist/grid/')), false);
                 if (name === 'listSvgDynamic') assert.equal(initialModules.some(path => path.includes('/dist/list/')), false);
             }
-            if (!['tree', 'treeCanvas'].includes(name)) assert.equal(initialModules.some(path => path.includes('/dist/tree/')), false, 'Unexpected initial tree dependency');
-            if (!['tree', 'treeDynamic', 'treeCanvas', 'treeCanvasDynamic'].includes(name)) assert.equal(allModules.some(path => path.includes('/dist/tree/')), false, 'Unrelated entry loaded tree code');
+            if (!['tree', 'treeCanvas', 'treeSvg'].includes(name)) assert.equal(initialModules.some(path => path.includes('/dist/tree/')), false, 'Unexpected initial tree dependency');
+            if (!treeSvg && !['tree', 'treeDynamic', 'treeCanvas', 'treeCanvasDynamic'].includes(name)) assert.equal(allModules.some(path => path.includes('/dist/tree/')), false, 'Unrelated entry loaded tree code');
             if (!listSvg && !['list', 'listDynamic', 'listCanvas', 'listCanvasDynamic'].includes(name)) assert.equal(allModules.some(path => path.includes('/dist/list/')), false, 'Unrelated entry loaded list code');
             if (name === 'list') {
                 const modules = allModules.filter(path => path.includes('/dist/'));
@@ -259,6 +263,11 @@ try {
                 const entryUrl = pathToFileURL(join(current, result.entry)).href;
                 const check = `const m = await import(${JSON.stringify(entryUrl)});
                     if (typeof document !== 'undefined') throw Error('Unexpected DOM');
+                    if (${JSON.stringify(treeSvg)}) {
+                        const svg = ${JSON.stringify(name)} === 'treeSvg' ? m : await m.loadTreeSvg();
+                        const tree = svg.createTreeRenderer({theme:'dark'});
+                        if (typeof tree.render !== 'function' || typeof tree.layout !== 'function') throw Error('Bundled SVG Tree API failed');
+                    }
                     if (${JSON.stringify(listSvg)}) {
                         const svg = ${JSON.stringify(name)} === 'listSvg' ? m : await m.loadListSvg();
                         const list = svg.createListRenderer({theme:'dark'});

@@ -9,6 +9,64 @@ exported createTreeRenderer and four types in that release. Calls require DOM ty
 [T1 correction](checks/tree-t1-fix-2026-11-19.json) · [Native acceptance](checks/tree-t1-native-2026-11-19.json).
 Earlier reports retain their historical scope.
 
+## Switching between Canvas and SVG (unreleased)
+
+The [insertion and rotation demo](../examples/tree-player.html) uses a single
+Player. Both factories share `layout(tree)`, logical dimensions, interpolation,
+slot and label placement, role colors and per-frame `doubleOutlineNodeIds`.
+Record the positions once. When switching, show the selected surface and
+redraw the current tree frame. If snapshots are wrapped in application state,
+project both endpoints with `mapFrame(player.frame, state => state.visual)`.
+
+The two `drawNode` callbacks receive the same `view`, absolute `center`, `radius`
+and `outerRadius`. Canvas provides `ctx`. SVG provides a fresh `group` (an
+`SVGGElement`) with node fill and opacity. Append decorations before or after
+`drawDefault()` to put them behind or on top of the node. Omit the call to
+replace its body and rings. The renderer still draws the primary label after
+the callback. The helper is valid only during the synchronous callback.
+
+```js
+import { createTreeRenderer as createCanvasTree } from "@grundyjs/algiviz/canvas/tree";
+import { createTreeRenderer as createSvgTree } from "@grundyjs/algiviz/svg/tree";
+
+const settings = { theme: "dark", nodeRadius: 20, nodeLabelFont: "bold 15px sans-serif" };
+const canvasTree = createCanvasTree({
+    ...settings,
+    drawNode({ ctx, view, center, radius, drawDefault }) {
+        drawDefault();
+        if (!view.root) return;
+        ctx.fillStyle = "#83e6cf";
+        ctx.fillRect(center.x - 5, center.y - radius + 4, 10, 3);
+    }
+});
+const svgTree = createSvgTree({
+    ...settings,
+    drawNode({ group, view, center, radius, drawDefault }) {
+        drawDefault();
+        if (!view.root) return;
+        const mark = group.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "rect");
+        mark.setAttribute("x", String(center.x - 5));
+        mark.setAttribute("y", String(center.y - radius + 4));
+        mark.setAttribute("width", "10");
+        mark.setAttribute("height", "3");
+        mark.setAttribute("fill", "#83e6cf");
+        group.append(mark);
+    }
+});
+
+function draw(backend, ctx, svg, frame, size) {
+    const options = { doubleOutlineNodeIds: ["n1"] };
+    if (backend === "SVG") svgTree.render(svg, frame, size, options);
+    else canvasTree.render(ctx, frame, size, options);
+}
+```
+
+The SVG renderer replaces the root's children and updates its viewBox. A zero
+dimension clears its children. Imports and layout work without a DOM. Drawing
+requires an SVG DOM. Without a Canvas 2D context, text metrics are estimates,
+so label fitting and which captions or empty slots fit can differ.
+The context and bitmap rules below apply to Canvas.
+
 ## API and ownership
 
 The factory returns layout and render methods. layout computes data for an
@@ -88,8 +146,8 @@ not retain its input after return and has no reference-identity/cache promise.
 The entry needs DOM declarations because render names CanvasRenderingContext2D.
 Importing it and calling layout access no DOM globals and allocate no external
 resources. This does not make the entry's declarations ES2022-only. /tree remains
-independent and DOM-free. OffscreenCanvas, SVG and retained DOM rendering are not
-selected here; custom backends use treeScene. No reciprocal /tree dependency on
+independent and DOM-free. The Canvas entry targets HTML Canvas 2D. Custom
+renderers can use treeScene. No reciprocal /tree dependency on
 Canvas or change to /canvas, /canvas/graph, Player or the existing unions is made.
 The optional entry may load tree validation/projection and generic scene matching,
 not Player, Worker, array/graph backends or the tree trace builder. Other entries

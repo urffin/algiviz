@@ -1,5 +1,5 @@
 import type { ArrayFrame } from "../array/timeline.js";
-import { createTextContext, replaceFrame } from "./surface.js";
+import { baselineOffset, createTextContext, replaceFrame } from "./surface.js";
 import {
     createArrayLayout, type ArrayLabelLayout, type ArrayLayout, type ArrayRendererOptions, type ArrayRenderSize
 } from "../array/layout.js";
@@ -9,16 +9,6 @@ export type {
 } from "../array/layout.js";
 
 const svgNS = "http://www.w3.org/2000/svg";
-
-// SVG's central baseline differs from Canvas's middle. Measure in logical units.
-function baselineOffset(context: CanvasRenderingContext2D): number {
-    const middle = context.measureText("M");
-    if (Number.isFinite(middle.alphabeticBaseline)) return -middle.alphabeticBaseline;
-    context.textBaseline = "alphabetic";
-    const ascent = context.measureText("M").actualBoundingBoxAscent;
-    context.textBaseline = "middle";
-    return ascent - middle.actualBoundingBoxAscent;
-}
 
 function draw(svg: SVGSVGElement, view: ArrayLayout, context: CanvasRenderingContext2D | null): void {
     const doc = svg.ownerDocument;

@@ -1,5 +1,16 @@
-import { finite } from "./tree-layout.js";
-import { mix, point, type Point, type Curve, type NodePaint, type LinkPaint, type SlotPaint } from "./tree-geometry.js";
+import { finite } from "./layout.js";
+import { mix, point, type Point, type Curve, type NodePaint, type LinkPaint, type SlotPaint } from "./geometry.js";
+
+export interface TreeTextContext {
+    font: string;
+    measureText(text: string): {
+        width: number;
+        actualBoundingBoxLeft?: number;
+        actualBoundingBoxRight?: number;
+        actualBoundingBoxAscent?: number;
+        actualBoundingBoxDescent?: number;
+    };
+}
 
 interface Box { left: number; top: number; right: number; bottom: number }
 interface Cell extends Box { width: number; height: number }
@@ -44,7 +55,7 @@ function lineCircle(a: Point, b: Point, center: Point, radius: number): boolean 
     const t = length === 0 ? 0 : Math.max(0, Math.min(1, finite((center.x - a.x) * dx + (center.y - a.y) * dy) / length));
     return Math.hypot(center.x - (a.x + t * dx), center.y - (a.y + t * dy)) <= radius;
 }
-function cell(ctx: CanvasRenderingContext2D, text: string): Cell | undefined {
+function cell(ctx: TreeTextContext, text: string): Cell | undefined {
     const metrics = ctx.measureText(text);
     if (metrics === null || metrics === undefined) return undefined;
     const values = [metrics.width, metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight,
@@ -59,7 +70,7 @@ function cell(ctx: CanvasRenderingContext2D, text: string): Cell | undefined {
 }
 
 /** Per-call reservations. Host measurement completes before any pixel mutation. */
-export function treeLabels(ctx: CanvasRenderingContext2D, nodes: readonly NodePaint[], links: readonly LinkPaint[],
+export function treeLabels(ctx: TreeTextContext, nodes: readonly NodePaint[], links: readonly LinkPaint[],
     slots: readonly SlotPaint[], width: number, height: number, captions: boolean, showSlots: boolean, nodeLabelFont?: string) {
     const circles = nodes.filter(n => n.presence > 0), strokes = links.filter(l => l.presence > 0);
     const rectangles: Box[] = [], labels: TextPaint[] = [], captionPaint: TextPaint[] = [], slotPaint: SlotPaint[] = [];

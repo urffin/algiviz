@@ -50,6 +50,22 @@ function seek(doc, value) {
 }
 for (const width of [960, 390]) {
     const env = await embed('tree-player.html', width), { doc, view, canvas } = env;
+    const backend = doc.querySelector('#backend'), svg = doc.querySelector('.stage svg');
+    function switchTo(value) {
+        const controls = doc.querySelector('.algiviz-player'), phase = controls.dataset.phase;
+        const message = doc.querySelector('#status').textContent;
+        backend.value = value;
+        backend.dispatchEvent(new view.Event('change', { bubbles: true }));
+        ensure(controls === doc.querySelector('.algiviz-player') && phase === controls.dataset.phase, 'Switch replaced or paused Player');
+        ensure(doc.querySelector('#status').textContent === message, 'Switch changed step');
+        ensure(view.getComputedStyle(svg).visibility === (value === 'SVG' ? 'visible' : 'hidden'), 'Wrong surface visible');
+    }
+    function checkTree(root, inserted) {
+        ensure(svg.querySelectorAll('[data-node]').length === (inserted ? 3 : 2), 'Stale tree nodes');
+        ensure(svg.querySelectorAll('[data-node] rect').length === 1 &&
+            svg.querySelector('[data-node="' + root + '"] rect'), 'Root marker from drawNode misplaced');
+        ensure(svg.querySelectorAll('[data-node="n1"] circle[stroke]').length === (inserted ? 2 : 0), 'Double outline mismatch');
+    }
     const ctx = canvas.getContext('2d'), capture = instrument(ctx), { log } = capture;
     for (const mode of ['generator', 'history']) {
         await check(`${width}px · ${mode}: initial state, Play/Pause and native viewport/DPR`, async () => {
@@ -59,6 +75,7 @@ for (const width of [960, 390]) {
             ensure(canvas.width === Math.round(canvas.getBoundingClientRect().width * view.devicePixelRatio), 'Native DPR mismatch');
             ensure(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'Example overflows horizontally');
             click(doc, 'play'); ensure(doc.querySelector('.algiviz-player').dataset.phase === 'playing', 'Play failed');
+            switchTo('SVG'); await nextFrame(view); switchTo('Canvas');
             await nextFrame(view); click(doc, 'play'); ensure(doc.querySelector('.algiviz-player').dataset.phase === 'paused', 'Pause failed');
             const image = canvas.toDataURL(), text = doc.querySelector('#status').textContent;
             await nextFrame(view); await nextFrame(view);
@@ -85,10 +102,55 @@ for (const width of [960, 390]) {
             click(doc, 'next'); click(doc, 'next'); click(doc, 'next'); ensure(log.circles.length === 3, 'Second insertion view missing');
             click(doc, 'restart'); ensure(log.circles.length === 2 && green(canvas) === 0, 'Restart retained insertion/result');
         });
+        await check(`${width}px · ${mode}: switch with double outline, drawNode, resize and replay`, async () => {
+            click(doc, 'restart');
+            switchTo('SVG');
+            try {
+                checkTree('n3', false);
+                for (let i = 0; i < 3; i++) click(doc, 'next');
+                checkTree('n3', true);
+                const insertion = svg.innerHTML;
+                click(doc, 'previous'); checkTree('n3', false);
+                switchTo('Canvas'); click(doc, 'next'); switchTo('SVG');
+                ensure(svg.innerHTML === insertion, 'Replay changed insertion');
+                click(doc, 'next'); click(doc, 'next'); checkTree('n2', true);
+                click(doc, 'next'); click(doc, 'next');
+                ensure(svg.querySelectorAll('[data-node][fill="#34d399"]').length === 3, 'Missing SVG result');
+                const result = svg.innerHTML;
+                click(doc, 'previous'); ensure(!svg.querySelector('[fill="#34d399"]'), 'Stale green result');
+                click(doc, 'next'); ensure(svg.innerHTML === result, 'Replay changed result');
+                const before = svg.viewBox.baseVal.width;
+                env.iframe.style.width = width - 48 + 'px';
+                for (let n = 0; n < 8 && svg.viewBox.baseVal.width === before; n++) await nextFrame(view);
+                ensure(svg.viewBox.baseVal.width < before, 'SVG did not shrink'); checkTree('n2', true);
+                env.iframe.style.width = width + 'px';
+                for (let n = 0; n < 8 && svg.viewBox.baseVal.width !== before; n++) await nextFrame(view);
+                ensure(svg.innerHTML === result, 'Resize changed final state');
+                click(doc, 'restart'); checkTree('n3', false);
+            } finally { switchTo('Canvas'); }
+        });
         if (mode === 'history') await check(`${width}px · history: seek into rotation, attached crossfade and jump back`, () => {
             seek(doc, 650 * 4.5);
             ensure(doc.querySelector('#status').textContent.includes('One right rotation'), 'Seek selected wrong state');
             ensure(log.curves.length === 3 && log.curves.filter(c => c.alpha === .5).length === 2, 'Mid-rotation branches missing');
+            const bitmap = canvas.toDataURL();
+            switchTo('SVG');
+            try {
+                checkTree('n2', true);
+                ensure(svg.querySelectorAll('path[opacity="0.5"]:not([stroke-dasharray])').length === 2, 'SVG crossfade lost');
+                const nodes = [...svg.querySelectorAll('[data-node]')];
+                for (const [i, node] of nodes.entries()) {
+                    const circle = node.querySelector('circle'), [x, y, radius] = log.circles[i].point;
+                    ensure(+circle.getAttribute('cx') === x && +circle.getAttribute('cy') === y &&
+                        +circle.getAttribute('r') === radius, 'Node moved during switch');
+                }
+                const mid = svg.innerHTML;
+                seek(doc, 650 * 2.5);
+                ensure(svg.querySelector('[data-node="n1"][opacity="0.5"]'), 'Half-inserted leaf lost');
+                seek(doc, 650 * 4.5);
+                ensure(svg.innerHTML === mid, 'Changed SVG after seek');
+            } finally { switchTo('Canvas'); }
+            ensure(canvas.toDataURL() === bitmap, 'Canvas changed after round trip');
             seek(doc, 650 * 7); ensure(green(canvas) > 1200, 'Seek to final lost green');
             seek(doc, 0); ensure(log.circles.length === 2 && green(canvas) === 0, 'Seek to start retained final state');
         });
@@ -97,7 +159,7 @@ for (const width of [960, 390]) {
         seek(doc, 650 * 7);
         view.dispatchEvent(new view.PageTransitionEvent('pagehide', { persisted: true }));
         ensure(!doc.querySelector('.algiviz-player'), 'Disposed Player controls retained');
-        ensure(canvas.parentElement === doc.querySelector('#player'), 'Canvas not restored');
+        ensure(canvas.parentElement === svg.parentElement && canvas.parentElement.parentElement === doc.querySelector('#player'), 'Stage not restored');
         const renders = log.renders; canvas.style.width = '320px'; await nextFrame(view); await nextFrame(view);
         ensure(log.renders === renders, 'Disposed viewport redrew'); canvas.style.width = '';
         view.dispatchEvent(new view.PageTransitionEvent('pageshow', { persisted: true }));

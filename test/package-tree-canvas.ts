@@ -1,3 +1,4 @@
+import { createTreeRenderer as createSvgTree, type TreeNodeDrawer as SvgDrawer } from '@grundyjs/algiviz/svg/tree';
 import { createTreeRenderer, type TreePalette, type TreeRendererOptions, type TreeRenderer, type TreeRenderOptions, type TreeRenderSize } from '@grundyjs/algiviz/canvas/tree';
 import { createTreeTrace, type TreeFrame, type TreeSnapshot, type TreeEvent } from '@grundyjs/algiviz/tree';
 import { Player } from '@grundyjs/algiviz/player';
@@ -25,7 +26,23 @@ export function checkTreeCanvas(host: HTMLElement, context: CanvasRenderingConte
         if (data === 42) drawDefault();
     } });
     decorated.render(context, frame, { width: 640, height: 400 }, drawing);
+    const drawNode: SvgDrawer<42> = ({ view, group, center, drawDefault }) => {
+        const data: 42 | undefined = view.node.data;
+        if (data === 42) drawDefault();
+        group.setAttribute('data-x', String(center.x));
+    };
+    const svgTree = createSvgTree<42>({ theme: 'dark', drawNode });
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svgTree.render(svg, frame, { width: 640, height: 400 }, drawing);
+    // @ts-expect-error Canvas and SVG require different drawing targets.
+    svgTree.render(context, frame, { width: 640, height: 400 });
+    // @ts-expect-error Canvas has no SVG group.
+    createTreeRenderer<42>({ theme: 'dark', drawNode });
+    // @ts-expect-error SVG does not supply a Canvas context.
+    createSvgTree({ theme: 'dark', drawNode({ ctx }) { ctx.fill(); } });
     const other = createTreeTrace({ ...input, nodes: [{ id: 'A', data: 'other' }] }, { layout: positions }).state;
+    // @ts-expect-error A typed SVG callback requires matching node data.
+    svgTree.render(svg, { ...frame, previous: other, current: other }, { width: 640, height: 400 });
     // @ts-expect-error A typed callback requires matching node data.
     decorated.render(context, { ...frame, previous: other, current: other }, { width: 640, height: 400 });
     // @ts-expect-error A renderer with a typed callback cannot accept every tree.
