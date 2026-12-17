@@ -24,9 +24,10 @@ Import `TreeRendererOptions<N, L>`, `TreeNodeDrawer<N>` and `TreeEdgeDrawer<L>` 
 Each visible branch supplies `view.link`, `curve` and `drawStroke({ dash })`.
 During a rotation each visible route gets its own callback. Empty slots are separate.
 
-Both callbacks receive `painter`. For native drawing, Canvas also supplies `ctx`
-and SVG supplies a fresh `group` (`SVGGElement`) for the current node or route.
-In `drawNode`, use `view`, absolute `center`, `radius` and `outerRadius` to position
+Both callbacks receive `painter`. The [native target](graph-api.md#native-drawing-with-painterraw)
+is available through `painter.raw`. Its type is `CanvasRenderingContext2D` on Canvas
+or `SVGGElement` for the current node or branch on SVG. Canvas `drawNode` retains
+the deprecated `ctx` alias. In `drawNode`, use `view`, absolute `center`, `radius` and `outerRadius` to position
 decorations. Call the methods of `painter` before or after
 `drawDefault()` to put them behind or on top of the node. Omit the call to
 replace its body and rings. The renderer still draws the primary label after
@@ -284,7 +285,7 @@ fades out.
 
 Since 1.10.0, `drawNode` runs once for each visible
 node and receives the read-only `view`, `center`, `radius`, `outerRadius`,
-the Canvas context `ctx`, and `drawDefault()`. Geometry uses the same logical
+the Canvas context via `painter.raw`, and `drawDefault()`. Geometry uses the same logical
 pixels as `TreeRenderSize`. `outerRadius` includes the reserved space for the
 double outline, if selected.
 
@@ -299,9 +300,10 @@ const renderer = createTreeRenderer<{ terminal: boolean }>({
     theme: "light",
     nodeRadius: 21,
     horizontalGap: 2.7,
-    drawNode({ ctx, view, center, radius, drawDefault }) {
+    drawNode({ painter, view, center, radius, drawDefault }) {
         drawDefault();
         if (!view.node.data?.terminal) return;
+        const ctx = painter.raw;
         ctx.fillStyle = "#db2777";
         ctx.beginPath();
         ctx.arc(center.x + radius * .55, center.y - radius * .55,

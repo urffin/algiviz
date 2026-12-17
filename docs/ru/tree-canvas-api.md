@@ -25,9 +25,10 @@ Player. У обеих фабрик одинаковы `layout(tree)`, логич
 Для каждой видимой ветви доступны `view.link`, `curve` и `drawStroke({ dash })`.
 Во время поворота каждый видимый маршрут получает свой вызов. Пустые слоты рисуются отдельно.
 
-Оба колбэка получают `painter`. Для прямого доступа к рендереру Canvas также
-передаёт `ctx`, а SVG — новую группу `group` типа `SVGGElement` для текущего
-узла или маршрута. В `drawNode` доступны `view`, абсолютные координаты центра
+Оба колбэка получают `painter`. Для [прямого доступа](graph-api.md#прямой-доступ-через-painterraw)
+используйте `painter.raw`. В Canvas это `CanvasRenderingContext2D`, в SVG —
+группа `SVGGElement` текущего узла или ветви. Для совместимости в `drawNode`
+Canvas сохранён устаревший псевдоним `ctx`. В `drawNode` доступны `view`, абсолютные координаты центра
 `center`, радиус `radius` и внешний радиус `outerRadius`.
 Добавьте элемент до `drawDefault()`, чтобы расположить
 его под узлом, или после, чтобы расположить поверх узла. Если опустить вызов,
@@ -288,7 +289,7 @@ render: frame => {
 
 С версии 1.10.0 `drawNode` вызывается для
 каждого видимого узла и получает доступные только для чтения `view`, `center`,
-`radius` и `outerRadius`, а также контекст Canvas `ctx` и функцию
+`radius` и `outerRadius`, а также контекст Canvas через `painter.raw` и функцию
 `drawDefault()`. Геометрия использует те же логические пиксели, что и
 `TreeRenderSize`. В `outerRadius` входит запас под двойной контур, если он
 включён для узла.
@@ -304,9 +305,10 @@ const renderer = createTreeRenderer<{ terminal: boolean }>({
     theme: "light",
     nodeRadius: 21,
     horizontalGap: 2.7,
-    drawNode({ ctx, view, center, radius, drawDefault }) {
+    drawNode({ painter, view, center, radius, drawDefault }) {
         drawDefault();
         if (!view.node.data?.terminal) return;
+        const ctx = painter.raw;
         ctx.fillStyle = "#db2777";
         ctx.beginPath();
         ctx.arc(center.x + radius * .55, center.y - radius * .55,

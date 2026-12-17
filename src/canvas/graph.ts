@@ -1,20 +1,19 @@
 import type { GraphEdgePaint } from "../graph/geometry.js";
 import { createGraphRendererFor, dimension, dashPattern, ringStyle } from "../graph/render.js";
-import { withDrawCallback } from "./draw-callback.js";
+import { withDrawCallback, type CanvasContextAlias } from "./draw-callback.js";
 import type * as Shared from "../graph/drawing.js";
 export type { GraphPalette, GraphRenderSize, GraphEdgeBender, GraphEdgeStrokeOptions, GraphRingOptions } from "../graph/drawing.js";
-type Native = { readonly ctx: CanvasRenderingContext2D };
-export type GraphNodeDrawContext<N = unknown> = Shared.GraphNodeDrawContext<N, Native>;
-export type GraphEdgeDrawContext<E = unknown> = Shared.GraphEdgeDrawContext<E, Native>;
-export type GraphNodeDrawer<N = unknown> = Shared.GraphNodeDrawer<N, Native>;
-export type GraphEdgeDrawer<E = unknown> = Shared.GraphEdgeDrawer<E, Native>;
-export type GraphRendererOptions<E = unknown, N = unknown> = Shared.GraphRendererOptions<E, N, Native>;
+export type GraphNodeDrawContext<N = unknown> = Shared.GraphNodeDrawContext<N, CanvasRenderingContext2D>;
+export type GraphEdgeDrawContext<E = unknown> = Shared.GraphEdgeDrawContext<E, CanvasRenderingContext2D, CanvasContextAlias>;
+export type GraphNodeDrawer<N = unknown> = Shared.GraphNodeDrawer<N, CanvasRenderingContext2D>;
+export type GraphEdgeDrawer<E = unknown> = Shared.GraphEdgeDrawer<E, CanvasRenderingContext2D, CanvasContextAlias>;
+export type GraphRendererOptions<E = unknown, N = unknown> = Shared.GraphRendererOptions<E, N, CanvasRenderingContext2D, CanvasContextAlias>;
 export type GraphRenderer = Shared.Renderer<CanvasRenderingContext2D>;
 export type GraphRendererWithEdgeData<E> = Shared.DataRenderer<CanvasRenderingContext2D, E, unknown>;
 export type GraphRendererWithData<E, N> = Shared.DataRenderer<CanvasRenderingContext2D, E, N>;
 
-export const createGraphRenderer: Shared.GraphFactory<CanvasRenderingContext2D, Native> = (options: unknown) => {
-    return createGraphRendererFor<CanvasRenderingContext2D, Native>(options, (ctx, { width, height }, prepare) => {
+export const createGraphRenderer: Shared.GraphFactory<CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasContextAlias> = (options: unknown) => {
+    return createGraphRendererFor<CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasContextAlias>(options, (ctx, { width, height }, prepare) => {
         const bitmapWidth = dimension(ctx.canvas.width), bitmapHeight = dimension(ctx.canvas.height);
         if (width === 0 || height === 0 || bitmapWidth === 0 || bitmapHeight === 0) return;
         const sx = bitmapWidth / width, sy = bitmapHeight / height;
@@ -99,7 +98,7 @@ export const createGraphRenderer: Shared.GraphFactory<CanvasRenderingContext2D, 
                     circle(radius); ctx.fill();
                 } else if (node.presence > 0) {
                     withDrawCallback(ctx, (assertActive, painter) => {
-                        drawNode({ ctx, painter, view: node.view, center: node.point, radius,
+                        drawNode({ painter, view: node.view, center: node.point, radius,
                             drawDefault() {
                                 assertActive();
                                 ctx.globalAlpha = node.presence; ctx.fillStyle = node.color;

@@ -27,17 +27,22 @@ interface Shapes {
         readonly align?: "left" | "center" | "right" | undefined;
     };
 }
-export type Painter = { readonly [K in keyof Shapes]: (options: Shapes[K]) => void };
+type Methods = { readonly [K in keyof Shapes]: (options: Shapes[K]) => void };
 
-export interface NodeDrawing<View> {
-    readonly painter: Painter;
+export type Painter<Raw = unknown> = Methods & {
+    /** Renderer-specific target. Access only during this callback. */
+    readonly raw: Raw;
+};
+
+export interface NodeDrawing<View, Raw = unknown> {
+    readonly painter: Painter<Raw>;
     readonly view: View;
     readonly center: Point;
     readonly radius: number;
     readonly drawDefault: () => void;
 }
-export interface EdgeDrawing<View> {
-    readonly painter: Painter;
+export interface EdgeDrawing<View, Raw = unknown> {
+    readonly painter: Painter<Raw>;
     readonly view: View;
     readonly curve: readonly [Point, Point, Point, Point];
     readonly drawStroke: (options?: { readonly dash?: readonly number[] | undefined }) => void;
@@ -70,8 +75,12 @@ function paint(options: Paint) {
 }
 function point(p: Point) { finite(p.x, p.y); }
 
-export function createPainter(assertActive: () => void, target: Painter): Painter {
-    const painter: Painter = {
+export function createPainter<Raw>(raw: Raw, assertActive: () => void, target: Methods): Painter<Raw> {
+    const painter: Painter<Raw> = {
+        get raw() {
+            assertActive();
+            return raw;
+        },
         circle(o) {
             assertActive(); point(o); nonnegative(o.radius); paint(o);
             target.circle(o);

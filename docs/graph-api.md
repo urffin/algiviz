@@ -364,10 +364,7 @@ const svg = svgGraph(options);
 
 Import portable `GraphNodeDrawer<N>`, `GraphEdgeDrawer<E>` and `GraphRendererOptions<E, N>`
 from `/graph`. Edge data comes first to preserve existing single-argument calls.
-For native drawing, Canvas callbacks also receive `ctx` (`CanvasRenderingContext2D`).
-SVG callbacks receive `group` (`SVGGElement`). Append elements to this group to
-keep the current node or edge's stacking order and opacity. Each render creates
-fresh groups. Use `painter` alone for decorations shared by both backends.
+Use `painter.raw` for native drawing.
 
 `drawNode` receives `painter`, `view`, `center`, `radius`, `drawDefault()` and `drawRing({ color, width, inset })`.
 The ring starts at the outer edge of the node and extends inward. Width defaults to 1,
@@ -405,6 +402,44 @@ Import `Painter`, `PathCommand`, `NodeDrawing<View>` and `EdgeDrawing<View>` as
 types from either `/graph` or `/tree`. The latter two describe the fields common to
 both structures. [One edge callback](../examples/edge-marker.mjs) marks the midpoint
 of a changing curve in both demos. The optional Graph arrow helper is specific to Graph.
+
+### Native drawing with `painter.raw`
+
+In either callback, `Painter<Raw>` exposes a read-only `raw` property. Canvas
+infers `CanvasRenderingContext2D` and SVG infers `SVGGElement`. The portable
+types `Painter`, `NodeDrawing<View, Raw>` and `EdgeDrawing<View, Raw>` default
+`Raw` to `unknown`. Use the six methods above for shared drawing.
+
+```ts
+import { createGraphRenderer as canvasGraph } from "@grundyjs/algiviz/canvas/graph";
+import { createGraphRenderer as svgGraph } from "@grundyjs/algiviz/svg/graph";
+
+canvasGraph({
+    theme: "dark",
+    drawNode({ painter, center, drawDefault }) {
+        drawDefault();
+        painter.raw.fillStyle = "gold";
+        painter.raw.fillRect(center.x - 2, center.y - 12, 4, 4);
+    }
+});
+
+svgGraph({
+    theme: "dark",
+    drawEdge({ painter, view, drawStroke, drawArrow }) {
+        painter.raw.setAttribute("data-role", view.role ?? "idle");
+        drawStroke();
+        drawArrow();
+    }
+});
+```
+
+SVG creates a fresh `<g>` for each node or visible route. Append children to
+that group to preserve opacity and layer order. Canvas supplies the actual
+context with the logical transform and opacity applied. Balance `save()`
+and `restore()` within the callback. Reading `painter.raw` after the callback
+throws. An already extracted reference stays native, so do not retain it.
+The old Canvas `ctx` alias is deprecated and remains available only in Graph
+`drawEdge` and Tree `drawNode`. For SVG, replace `group` with `painter.raw`.
 
 ## Declarations: /canvas/graph
 
@@ -559,7 +594,7 @@ type constrains the snapshots accepted by the returned renderer.
 ### Custom edge drawing
 
 Since 1.10.0, `drawEdge` runs for each visible route. It receives
-`ctx`, `view`, the four cubic Bézier points in `curve` and the
+`painter`, `view`, the four cubic Bézier points in `curve` and the
 arrow vertices in `arrow` (empty for an undirected edge). Geometry uses
 logical Canvas pixels. With topology transitions enabled, the outgoing and
 incoming routes each receive their own view and opacity.

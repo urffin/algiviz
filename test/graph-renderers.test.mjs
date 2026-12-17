@@ -86,14 +86,14 @@ test('Graph: SVG works without Canvas, retains labels with custom bodies, clears
     const frame = graphFrames().motion(.25);
     let expired, fail = false;
     const renderer = svgGraph({ theme: 'dark', edgeLabels: { placement: 'auto', fallback: 'callout' },
-        drawNode({ group, drawRing }) {
-            group.setAttribute('class', 'custom');
+        drawNode({ painter, drawRing }) {
+            painter.raw.setAttribute('class', 'custom');
             expired = drawRing;
             if (fail) throw Error('node error');
             drawRing({ color: 'green' });
         },
-        drawEdge({ group, drawArrow }) {
-            group.setAttribute('class', 'arrows');
+        drawEdge({ painter, drawArrow }) {
+            painter.raw.setAttribute('class', 'arrows');
             drawArrow();
         }
     });

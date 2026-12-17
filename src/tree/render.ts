@@ -19,13 +19,13 @@ export interface TreePalette {
     readonly queued: string;
     readonly result: string;
 }
-export type TreeNodeDrawContext<N = unknown, Native = unknown> = Native & NodeDrawing<TreeNodeView<N>> & {
+export type TreeNodeDrawContext<N = unknown, Raw = unknown, Legacy = unknown> = Legacy & NodeDrawing<TreeNodeView<N>, Raw> & {
     readonly outerRadius: number;
 };
-export type TreeEdgeDrawContext<L = unknown, Native = unknown> = Native & EdgeDrawing<TreeLinkView<L>>;
-export type TreeNodeDrawer<N = unknown, Native = unknown> = (this: void, drawing: TreeNodeDrawContext<N, Native>) => void;
-export type TreeEdgeDrawer<L = unknown, Native = unknown> = (this: void, drawing: TreeEdgeDrawContext<L, Native>) => void;
-export interface TreeRendererOptions<N = unknown, L = unknown, Native = unknown> {
+export type TreeEdgeDrawContext<L = unknown, Raw = unknown> = EdgeDrawing<TreeLinkView<L>, Raw>;
+export type TreeNodeDrawer<N = unknown, Raw = unknown, Legacy = unknown> = (this: void, drawing: TreeNodeDrawContext<N, Raw, Legacy>) => void;
+export type TreeEdgeDrawer<L = unknown, Raw = unknown> = (this: void, drawing: TreeEdgeDrawContext<L, Raw>) => void;
+export interface TreeRendererOptions<N = unknown, L = unknown, Raw = unknown, Legacy = unknown> {
     readonly theme: "light" | "dark";
     readonly colors?: { readonly [K in keyof TreePalette]?: string | undefined } | undefined;
     readonly roleColors?: Readonly<Record<string, string>> | undefined;
@@ -33,8 +33,8 @@ export interface TreeRendererOptions<N = unknown, L = unknown, Native = unknown>
     readonly levelGap?: number | undefined;
     readonly emptySlots?: "hidden" | "visible" | undefined;
     readonly nodeCaptions?: "auto" | "hidden" | undefined;
-    readonly drawNode?: TreeNodeDrawer<N, Native> | undefined;
-    readonly drawEdge?: TreeEdgeDrawer<L, Native> | undefined;
+    readonly drawNode?: TreeNodeDrawer<N, Raw, Legacy> | undefined;
+    readonly drawEdge?: TreeEdgeDrawer<L, Raw> | undefined;
     readonly nodeRadius?: number | undefined;
     readonly nodeLabelFont?: string | undefined;
 }
@@ -63,7 +63,7 @@ export function linkWidth(link: LinkPaint): number {
     return link.view.result || link.view.role === "active" ? 3 : 1.5;
 }
 
-export function edgeDrawing(painter: Painter, link: LinkPaint, stroke: string): TreeEdgeDrawContext {
+export function edgeDrawing<Raw>(painter: Painter<Raw>, link: LinkPaint, stroke: string): TreeEdgeDrawContext<unknown, Raw> {
     const [a, b, c, d] = link.curve;
     return {
         painter, view: link.view, curve: link.curve,
@@ -74,10 +74,10 @@ export function edgeDrawing(painter: Painter, link: LinkPaint, stroke: string): 
     };
 }
 
-interface TreePlan<Native> {
+interface TreePlan<Raw, Legacy> {
     colors: TreePalette;
-    drawNode: TreeNodeDrawer<unknown, Native> | undefined;
-    drawEdge: TreeEdgeDrawer<unknown, Native> | undefined;
+    drawNode: TreeNodeDrawer<unknown, Raw, Legacy> | undefined;
+    drawEdge: TreeEdgeDrawer<unknown, Raw> | undefined;
     nodeLabelFont: string | undefined;
     labelWidth: number;
     geometry: ReturnType<typeof treeGeometry>;
@@ -85,8 +85,8 @@ interface TreePlan<Native> {
     measure(context: TreeTextContext): ReturnType<typeof treeLabels>;
 }
 
-export function createTreeRendererFor<Target, Native>(options: unknown,
-    paint: (target: Target, size: TreeRenderSize, prepare: () => TreePlan<Native>) => void) {
+export function createTreeRendererFor<Target, Raw, Legacy = unknown>(options: unknown,
+    paint: (target: Target, size: TreeRenderSize, prepare: () => TreePlan<Raw, Legacy>) => void) {
     const fields = record(options, ["theme", "colors", "roleColors", "horizontalGap", "levelGap", "emptySlots",
         "nodeCaptions", "drawNode", "drawEdge", "nodeRadius", "nodeLabelFont"], ["theme"]);
     if (fields.theme !== "light" && fields.theme !== "dark") throw new TypeError("Tree renderer theme must be light or dark");
@@ -106,9 +106,9 @@ export function createTreeRendererFor<Target, Native>(options: unknown,
     if (fields.emptySlots !== undefined && fields.emptySlots !== "hidden" && fields.emptySlots !== "visible") throw new TypeError("Tree empty slots must be hidden or visible");
     if (fields.nodeCaptions !== undefined && fields.nodeCaptions !== "auto" && fields.nodeCaptions !== "hidden") throw new TypeError("Tree node captions must be auto or hidden");
     if (fields.drawNode !== undefined && typeof fields.drawNode !== "function") throw new TypeError("Tree drawNode must be a function");
-    const drawNode = fields.drawNode as TreeNodeDrawer<unknown, Native> | undefined;
+    const drawNode = fields.drawNode as TreeNodeDrawer<unknown, Raw, Legacy> | undefined;
     if (fields.drawEdge !== undefined && typeof fields.drawEdge !== "function") throw new TypeError("Tree drawEdge must be a function");
-    const drawEdge = fields.drawEdge as TreeEdgeDrawer<unknown, Native> | undefined;
+    const drawEdge = fields.drawEdge as TreeEdgeDrawer<unknown, Raw> | undefined;
     const nodeRadius = fields.nodeRadius === undefined ? 16 : fields.nodeRadius;
     if (typeof nodeRadius !== "number") throw new TypeError("Tree node radius must be a number");
     if (!Number.isFinite(nodeRadius) || nodeRadius <= 0) throw new RangeError("Tree node radius must be finite and positive");

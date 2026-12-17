@@ -114,8 +114,12 @@ export function checkPortableCallbacks(ctx: CanvasRenderingContext2D, svg: SVGSV
     svgGraph.render(ctx, frame, size);
     // @ts-expect-error Node-only configuration also constrains the data.
     createSvgGraph({ theme: "dark", drawNode }).render(svg, wrongNode, size);
-    createGraphRenderer({ theme: "dark", drawNode({ ctx }) { ctx.fill(); }, drawEdge({ ctx }) { ctx.stroke(); } });
-    createSvgGraph({ theme: "dark", drawNode({ group }) { group.append(); }, drawEdge({ group }) { group.append(); } });
+    createGraphRenderer({ theme: "dark", drawNode({ painter }) { painter.raw.fill(); }, drawEdge({ ctx, painter }) { ctx.stroke(); painter.raw.stroke(); } });
+    createSvgGraph({ theme: "dark", drawNode({ painter }) { painter.raw.append(); }, drawEdge({ painter }) { painter.raw.append(); } });
+    // @ts-expect-error A Canvas context is not an SVG group.
+    createGraphRenderer({ theme: "dark", drawNode({ painter }) { painter.raw.append(); } });
+    // @ts-expect-error SVG groups do not have a Canvas stroke method.
+    createSvgGraph({ theme: "dark", drawEdge({ painter }) { painter.raw.stroke(); } });
     // @ts-expect-error Canvas-specific code cannot be passed to SVG.
     createSvgGraph({ theme: "dark", drawEdge({ ctx }) { ctx.stroke(); } });
 }

@@ -14,7 +14,7 @@ const cases = [
     ['Tree', canvasTree, svgTree, rotation().frame],
 ];
 
-// One pair of callbacks for all four factories. Do not inspect ctx or group.
+// One pair of callbacks for all four factories. The decorations use only portable methods.
 const options = {
     theme: 'dark',
     drawNode({ painter, center, radius, drawDefault }) {
@@ -83,13 +83,25 @@ for (const [name, canvasFactory, svgFactory, frame] of cases) {
         for (const hook of ['drawNode', 'drawEdge']) {
             for (const [factory, host] of [[canvasFactory, recording()], [svgFactory, { ctx: svgRoot() }]]) {
                 const state = structuredClone(host.state);
-                let saved, previous, fail = true;
+                let saved, previous, lastPainter, fail = true;
                 const renderer = factory({ theme: 'dark', [hook](drawing) {
                     const { painter, drawStroke } = drawing;
                     assert.ok(Object.isFrozen(painter));
                     assert.ok(!('draw' in drawing));
-                    if (host.calls) assert.equal(drawing.ctx, host.ctx);
-                    else assert.equal(drawing.group.tag, 'g');
+                    assert.ok(!('group' in drawing));
+                    const legacy = name === 'Graph' ? 'drawEdge' : 'drawNode';
+                    if (host.calls && hook === legacy) assert.equal(drawing.ctx, painter.raw);
+                    else assert.ok(!('ctx' in drawing));
+                    if (host.calls) {
+                        assert.equal(painter.raw, host.ctx);
+                        painter.raw.fillStyle = 'orange';
+                        painter.raw.fillRect(1, 2, 3, 4);
+                    } else {
+                        assert.equal(painter.raw.tag, 'g');
+                        assert.ok(painter.raw[hook === 'drawNode' ? 'data-node' : 'data-edge']);
+                        painter.raw.setAttribute('data-native', hook);
+                    }
+                    lastPainter = painter;
                     if (previous) assert.throws(() => previous({ x: 0, y: 1, radius: 1 }), /only be used during/);
                     previous = painter.circle;
                     saved = drawStroke ?? painter.rect;
@@ -103,16 +115,19 @@ for (const [name, canvasFactory, svgFactory, frame] of cases) {
                 } });
                 assert.throws(() => renderer.render(host.ctx, frame(.5), size), /custom paint failed/);
                 assert.throws(() => saved(), /only be used during/);
+                assert.throws(() => lastPainter.raw, /only be used during/);
                 fail = false;
                 renderer.render(host.ctx, frame(.5), size);
                 assert.throws(() => saved(), /only be used during/);
+                assert.throws(() => lastPainter.raw, /only be used during/);
                 if (host.calls) {
                     assert.deepEqual(host.state, state);
+                    assert.ok(host.calls('fillRect').some(c => c.state.fillStyle === 'orange'));
                     assert.equal(host.calls(hook === 'drawNode' ? 'arc' : 'bezierCurveTo').length, 0);
                     assert.ok(host.calls('rect').length);
                     assert.ok(host.calls('fillText').length);
                 } else {
-                    assert.ok(host.ctx.nodes.some(n => n.fill === 'magenta'));
+                    assert.ok(host.ctx.nodes.some(n => n['data-native'] === hook && n.children.some(c => c.fill === 'magenta')));
                     assert.ok(host.ctx.nodes.some(n => n.tag === 'text'));
                     assert.ok(!host.ctx.nodes.some(n => n.tag === (hook === 'drawNode' ? 'circle' : 'path')));
                 }

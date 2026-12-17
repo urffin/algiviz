@@ -1,18 +1,17 @@
 import type * as Shared from "../tree/render.js";
 import type { Frame } from "../playback/types.js";
 import type { TreeInput, TreePosition, TreeKind, TreeSnapshot } from "../tree/types.js";
-import { withDrawCallback } from "./draw-callback.js";
+import { withDrawCallback, type CanvasContextAlias } from "./draw-callback.js";
 import type { NodePaint } from "../tree/geometry.js";
 import { lineText } from "../tree/labels.js";
 import { createTreeRendererFor, edgeDrawing, dimension, linkWidth, type TreeRenderOptions, type TreeRenderSize } from "../tree/render.js";
 
 export type { TreePalette, TreeRenderOptions, TreeRenderSize } from "../tree/render.js";
-type Native = { readonly ctx: CanvasRenderingContext2D };
-export type TreeNodeDrawContext<N = unknown> = Shared.TreeNodeDrawContext<N, Native>;
-export type TreeEdgeDrawContext<L = unknown> = Shared.TreeEdgeDrawContext<L, Native>;
-export type TreeNodeDrawer<N = unknown> = Shared.TreeNodeDrawer<N, Native>;
-export type TreeEdgeDrawer<L = unknown> = Shared.TreeEdgeDrawer<L, Native>;
-export type TreeRendererOptions<N = unknown, L = unknown> = Shared.TreeRendererOptions<N, L, Native>;
+export type TreeNodeDrawContext<N = unknown> = Shared.TreeNodeDrawContext<N, CanvasRenderingContext2D, CanvasContextAlias>;
+export type TreeEdgeDrawContext<L = unknown> = Shared.TreeEdgeDrawContext<L, CanvasRenderingContext2D>;
+export type TreeNodeDrawer<N = unknown> = Shared.TreeNodeDrawer<N, CanvasRenderingContext2D, CanvasContextAlias>;
+export type TreeEdgeDrawer<L = unknown> = Shared.TreeEdgeDrawer<L, CanvasRenderingContext2D>;
+export type TreeRendererOptions<N = unknown, L = unknown> = Shared.TreeRendererOptions<N, L, CanvasRenderingContext2D, CanvasContextAlias>;
 export interface TreeRenderer {
     layout<N, L>(tree: TreeInput<N, L>): readonly TreePosition[];
     render<N, L, Kind extends TreeKind, Event>(context: CanvasRenderingContext2D,
@@ -29,7 +28,7 @@ export function createTreeRenderer(options: TreeRendererOptions & { readonly dra
 export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;
 export function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
 export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRenderer {
-    return createTreeRendererFor<CanvasRenderingContext2D, Native>(options, (ctx, { width, height }, prepare) => {
+    return createTreeRendererFor<CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasContextAlias>(options, (ctx, { width, height }, prepare) => {
         const bitmapWidth = dimension(ctx.canvas.width), bitmapHeight = dimension(ctx.canvas.height);
         if (width === 0 || height === 0 || bitmapWidth === 0 || bitmapHeight === 0) return;
         const sx = bitmapWidth / width, sy = bitmapHeight / height;
@@ -61,7 +60,7 @@ export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<
                     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.bezierCurveTo(b.x, b.y, c.x, c.y, d.x, d.y); ctx.stroke();
                 } else {
                     withDrawCallback(ctx, (_, painter) => {
-                        drawEdge({ ctx, ...edgeDrawing(painter, link, color(link.view, "link")) });
+                        drawEdge(edgeDrawing(painter, link, color(link.view, "link")));
                     });
                 }
             }

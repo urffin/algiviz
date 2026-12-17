@@ -7,12 +7,11 @@ import { lineText } from "../tree/labels.js";
 import { createTreeRendererFor, edgeDrawing, linkWidth, type TreeRenderOptions, type TreeRenderSize } from "../tree/render.js";
 
 export type { TreePalette, TreeRenderOptions, TreeRenderSize } from "../tree/render.js";
-type Native = { readonly group: SVGGElement };
-export type TreeNodeDrawContext<N = unknown> = Shared.TreeNodeDrawContext<N, Native>;
-export type TreeEdgeDrawContext<L = unknown> = Shared.TreeEdgeDrawContext<L, Native>;
-export type TreeNodeDrawer<N = unknown> = Shared.TreeNodeDrawer<N, Native>;
-export type TreeEdgeDrawer<L = unknown> = Shared.TreeEdgeDrawer<L, Native>;
-export type TreeRendererOptions<N = unknown, L = unknown> = Shared.TreeRendererOptions<N, L, Native>;
+export type TreeNodeDrawContext<N = unknown> = Shared.TreeNodeDrawContext<N, SVGGElement>;
+export type TreeEdgeDrawContext<L = unknown> = Shared.TreeEdgeDrawContext<L, SVGGElement>;
+export type TreeNodeDrawer<N = unknown> = Shared.TreeNodeDrawer<N, SVGGElement>;
+export type TreeEdgeDrawer<L = unknown> = Shared.TreeEdgeDrawer<L, SVGGElement>;
+export type TreeRendererOptions<N = unknown, L = unknown> = Shared.TreeRendererOptions<N, L, SVGGElement>;
 export interface TreeRenderer {
     layout<N, L>(tree: TreeInput<N, L>): readonly TreePosition[];
     render<N, L, Kind extends TreeKind, Event>(svg: SVGSVGElement,
@@ -32,7 +31,7 @@ export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<
 export function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
 export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRenderer {
     const contextFor = createTextContext("middle");
-    return createTreeRendererFor<SVGSVGElement, Native>(options, (svg, { width, height }, prepare) => {
+    return createTreeRendererFor<SVGSVGElement, SVGGElement>(options, (svg, { width, height }, prepare) => {
         if (!width || !height) {
             svg.replaceChildren();
             return;
@@ -62,7 +61,7 @@ export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<
                 let active = true;
                 const painter = svgPainter(add, group, () => assertActive(active));
                 try {
-                    drawEdge({ group, ...edgeDrawing(painter, link, color(link.view, "link")) });
+                    drawEdge(edgeDrawing(painter, link, color(link.view, "link")));
                 } finally { active = false; }
             }
         }
@@ -105,7 +104,7 @@ export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<
                 } else add("circle", { ...center, r: radius, fill }, group);
             }
             if (drawNode) {
-                try { drawNode({ group, painter: svgPainter(add, group, () => assertActive(active)), view, center: Object.freeze(point), radius, outerRadius: paintRadius, drawDefault }); }
+                try { drawNode({ painter: svgPainter(add, group, () => assertActive(active)), view, center: Object.freeze(point), radius, outerRadius: paintRadius, drawDefault }); }
                 finally { active = false; }
             } else drawDefault();
             const text = lineText(view.node.label ?? view.node.id);

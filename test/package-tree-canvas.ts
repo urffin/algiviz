@@ -30,10 +30,10 @@ export function checkTreeCanvas(host: HTMLElement, context: CanvasRenderingConte
         if (data === 42) drawDefault();
     } });
     decorated.render(context, frame, { width: 640, height: 400 }, drawing);
-    const drawNode: SvgDrawer<42> = ({ view, group, center, drawDefault }) => {
+    const drawNode: SvgDrawer<42> = ({ view, painter, center, drawDefault }) => {
         const data: 42 | undefined = view.node.data;
         if (data === 42) drawDefault();
-        group.setAttribute('data-x', String(center.x));
+        painter.raw.setAttribute('data-x', String(center.x));
     };
     const svgTree = createSvgTree<42>({ theme: 'dark', drawNode });
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -76,6 +76,8 @@ export function checkTreeCanvas(host: HTMLElement, context: CanvasRenderingConte
 export function portableDrawing(context: CanvasRenderingContext2D, svg: SVGSVGElement,
     frame: TreeFrame<number, string>, wrong: TreeFrame<number, boolean>) {
     function mark(painter: Painter, x: number, y: number) {
+        // @ts-expect-error The portable Painter has an unknown raw target.
+        painter.raw.fill();
         painter.circle({ x, y, radius: 3, fill: '#f80' });
         painter.rect({ x, y, width: 4, height: 6, stroke: 'red' });
         painter.line({ x1: 0, y1: 0, x2: x, y2: y, stroke: 'red', dash: [2, 2] });
@@ -85,6 +87,15 @@ export function portableDrawing(context: CanvasRenderingContext2D, svg: SVGSVGEl
         // @ts-expect-error Missing end point of the cubic.
         painter.path({ commands: [['C', 1, 2, 3, 4]] });
     }
+    function fill(painter: TreePainter<CanvasRenderingContext2D>) { painter.raw.fill(); }
+    createTreeRenderer({
+        theme: 'dark',
+        drawNode({ painter, ctx }) { ctx.fill(); fill(painter); },
+        drawEdge({ painter }) { painter.raw.stroke(); }
+    });
+    createSvgTree({ theme: 'dark', drawEdge({ painter }) { painter.raw.append(); } });
+    // @ts-expect-error SVG exposes the group through painter.raw.
+    createSvgTree({ theme: 'dark', drawNode({ group }) { group.append(); } });
     const shared = {
         theme: 'dark' as const,
         drawNode({ center, painter, drawDefault }: NodeDrawing<unknown>) {

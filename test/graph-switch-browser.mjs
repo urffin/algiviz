@@ -57,6 +57,7 @@ export async function checkContraction(check) {
             const selection = svg.innerHTML;
             check(svg.querySelector('[data-node="A"] circle[stroke]') && svg.querySelectorAll('[stroke-dasharray]').length === 2 &&
                 svg.querySelectorAll('text').length === 8, label + 'ring, dashed edges and labels');
+            check(svg.querySelector('[data-edge="AB"] > title')?.textContent === 'Active edge AB', label + 'painter.raw tooltip');
             check(svg.querySelectorAll('[data-edge="AB"] polygon').length === 1, label + 'painter.polygon marks AB');
             click('next');
             check(!svg.querySelector('polygon'), label + 'removed marker');

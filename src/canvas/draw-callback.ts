@@ -1,6 +1,11 @@
 import { createPainter, type Painter, type ShapePaint } from "../drawing/index.js";
 
-function canvasPainter(ctx: CanvasRenderingContext2D, assertActive: () => void): Painter {
+export interface CanvasContextAlias {
+    /** @deprecated Use painter.raw instead. */
+    readonly ctx: CanvasRenderingContext2D;
+}
+
+function canvasPainter(ctx: CanvasRenderingContext2D, assertActive: () => void): Painter<CanvasRenderingContext2D> {
     function paint(style: ShapePaint, trace: () => void) {
         ctx.save();
         try {
@@ -19,7 +24,7 @@ function canvasPainter(ctx: CanvasRenderingContext2D, assertActive: () => void):
             }
         } finally { ctx.restore(); }
     }
-    return createPainter(assertActive, {
+    return createPainter(ctx, assertActive, {
         circle(o) { paint(o, () => ctx.arc(o.x, o.y, o.radius, 0, Math.PI * 2)); },
         rect(o) { paint(o, () => ctx.rect(o.x, o.y, o.width, o.height)); },
         line(o) {
@@ -63,7 +68,7 @@ function canvasPainter(ctx: CanvasRenderingContext2D, assertActive: () => void):
 }
 
 /** Isolate temporary Canvas state and scope the drawing helpers to this call. */
-export function withDrawCallback(ctx: CanvasRenderingContext2D, callback: (assertActive: () => void, painter: Painter) => void): void {
+export function withDrawCallback(ctx: CanvasRenderingContext2D, callback: (assertActive: () => void, painter: Painter<CanvasRenderingContext2D>) => void): void {
     ctx.save();
     let active = true;
     let failed = false, primary: unknown;

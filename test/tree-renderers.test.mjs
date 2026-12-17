@@ -52,15 +52,15 @@ test('SVG drawNode can wrap or replace the body, leaves the label and expires ev
     const root = svgRoot(() => { throw Error('No Canvas'); });
     const frame = endpoint(states('ordered').start);
     let helper, fail = false;
-    const renderer = svgTree({ ...settings, drawNode({ view, group, drawDefault }) {
+    const renderer = svgTree({ ...settings, drawNode({ view, painter, drawDefault }) {
         helper = drawDefault;
         if (fail) throw Error('custom failure');
         assert.throws(() => renderer.layout(frame.current.tree), /recursively/);
         if (view.node.id === 'R') return;
         const marker = () => root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        group.append(marker());
+        painter.raw.append(marker());
         drawDefault();
-        group.append(marker());
+        painter.raw.append(marker());
     } });
     renderer.render(root, frame, size, { doubleOutlineNodeIds: ['A'] });
     const children = id => groups(root).find(g => g['data-node'] === id).children.map(c => c.tag);
@@ -82,9 +82,9 @@ test('SVG drawNode can wrap or replace the body, leaves the label and expires ev
 
 test('SVG Trie follows terminal data and selection during stepHistory replay without Canvas', () => {
     const root = svgRoot(), host = dom();
-    const renderer = svgTree({ ...settings, drawNode({ group, drawDefault, view }) {
+    const renderer = svgTree({ ...settings, drawNode({ painter, drawDefault, view }) {
         drawDefault();
-        if (view.node.data.terminal) group.setAttribute('data-end', 'yes');
+        if (view.node.data.terminal) painter.raw.setAttribute('data-end', 'yes');
     } });
     const input = { kind: 'ordered', rootId: 'root', nodes: [
         { id: 'root', label: '∅', data: { terminal: false } }, { id: 'a', data: { terminal: false } }

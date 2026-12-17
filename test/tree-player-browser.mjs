@@ -114,6 +114,7 @@ for (const width of [960, 390]) {
                 switchTo('Canvas'); click(doc, 'next'); switchTo('SVG');
                 ensure(svg.innerHTML === insertion, 'Replay changed insertion');
                 click(doc, 'next'); click(doc, 'next'); checkTree('n2', true);
+                ensure(svg.querySelector('[data-edge="upper"] > title')?.textContent === 'Active branch upper', 'Missing painter.raw tooltip');
                 ensure(svg.querySelectorAll('[data-edge="upper"] polygon').length === 1, 'Rotation marker missing');
                 const rotation = svg.innerHTML;
                 switchTo('Canvas'); click(doc, 'previous'); click(doc, 'next'); switchTo('SVG');

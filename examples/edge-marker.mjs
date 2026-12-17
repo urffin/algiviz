@@ -5,6 +5,14 @@ export function drawMarkedEdge({ painter, curve, view, drawStroke, drawArrow }) 
     drawArrow?.();
     if (view.role !== 'active') return;
 
+    // A native SVG tooltip belongs to the current route, including during a crossfade.
+    const { raw } = painter;
+    if ('ownerDocument' in raw) {
+        const title = raw.ownerDocument.createElementNS(raw.namespaceURI, 'title');
+        title.textContent = view.edge ? 'Active edge ' + view.edge.id : 'Active branch ' + view.link.id;
+        raw.prepend(title);
+    }
+
     // Evaluate the current cubic at t = 1/2, including both routes during a crossfade.
     const [a, b, c, d] = curve;
     const x = (a.x + 3 * b.x + 3 * c.x + d.x) / 8;

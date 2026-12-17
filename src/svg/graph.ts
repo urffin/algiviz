@@ -4,19 +4,18 @@ import type { CaptionPaint } from "../graph/captions.js";
 import { createSvgLayer, createTextContext, replaceFrame, baselineOffset, estimatedMetrics } from "./surface.js";
 import type * as Shared from "../graph/drawing.js";
 export type { GraphPalette, GraphRenderSize, GraphEdgeBender, GraphEdgeStrokeOptions, GraphRingOptions } from "../graph/drawing.js";
-type Native = { readonly group: SVGGElement };
-export type GraphNodeDrawContext<N = unknown> = Shared.GraphNodeDrawContext<N, Native>;
-export type GraphEdgeDrawContext<E = unknown> = Shared.GraphEdgeDrawContext<E, Native>;
-export type GraphNodeDrawer<N = unknown> = Shared.GraphNodeDrawer<N, Native>;
-export type GraphEdgeDrawer<E = unknown> = Shared.GraphEdgeDrawer<E, Native>;
-export type GraphRendererOptions<E = unknown, N = unknown> = Shared.GraphRendererOptions<E, N, Native>;
+export type GraphNodeDrawContext<N = unknown> = Shared.GraphNodeDrawContext<N, SVGGElement>;
+export type GraphEdgeDrawContext<E = unknown> = Shared.GraphEdgeDrawContext<E, SVGGElement>;
+export type GraphNodeDrawer<N = unknown> = Shared.GraphNodeDrawer<N, SVGGElement>;
+export type GraphEdgeDrawer<E = unknown> = Shared.GraphEdgeDrawer<E, SVGGElement>;
+export type GraphRendererOptions<E = unknown, N = unknown> = Shared.GraphRendererOptions<E, N, SVGGElement>;
 export type GraphRenderer = Shared.Renderer<SVGSVGElement>;
 export type GraphRendererWithEdgeData<E> = Shared.DataRenderer<SVGSVGElement, E, unknown>;
 export type GraphRendererWithData<E, N> = Shared.DataRenderer<SVGSVGElement, E, N>;
 
-export const createGraphRenderer: Shared.GraphFactory<SVGSVGElement, Native> = (options: unknown) => {
+export const createGraphRenderer: Shared.GraphFactory<SVGSVGElement, SVGGElement> = (options: unknown) => {
     const contextFor = createTextContext("middle");
-    return createGraphRendererFor<SVGSVGElement, Native>(options, (svg, { width, height }, prepare) => {
+    return createGraphRendererFor<SVGSVGElement, SVGGElement>(options, (svg, { width, height }, prepare) => {
         if (!width || !height) {
             svg.replaceChildren();
             return;
@@ -68,7 +67,7 @@ export const createGraphRenderer: Shared.GraphFactory<SVGSVGElement, Native> = (
                 if (arrow.length) add("polygon", { points: arrow.map(p => p.x + "," + p.y).join(" "), fill: color }, group);
             }
             if (drawEdge) {
-                try { drawEdge({ group, painter: svgPainter(add, group, () => assertActive(active)), view, curve, arrow, drawStroke, drawArrow }); }
+                try { drawEdge({ painter: svgPainter(add, group, () => assertActive(active)), view, curve, arrow, drawStroke, drawArrow }); }
                 finally { active = false; }
             } else {
                 drawStroke();
@@ -101,7 +100,7 @@ export const createGraphRenderer: Shared.GraphFactory<SVGSVGElement, Native> = (
                     stroke: ring.color, "stroke-width": ring.width }, group);
             }
             if (drawNode) {
-                try { drawNode({ group, painter: svgPainter(add, group, () => assertActive(active)), view, center, radius, drawDefault, drawRing }); }
+                try { drawNode({ painter: svgPainter(add, group, () => assertActive(active)), view, center, radius, drawDefault, drawRing }); }
                 finally { active = false; }
             } else drawDefault();
             if (value) text(value, center.x, center.y, presence, Math.max(1, radius * 1.8));

@@ -22,18 +22,17 @@ export interface GraphRingOptions {
     readonly inset?: number | undefined;
 }
 
-// Native adds the backend's escape hatch. Shared callbacks only need the portable fields.
-export type GraphNodeDrawContext<N = unknown, Native = unknown> = Native & NodeDrawing<GraphNodeView<N>> & {
+export type GraphNodeDrawContext<N = unknown, Raw = unknown> = NodeDrawing<GraphNodeView<N>, Raw> & {
     readonly drawRing: (options: GraphRingOptions) => void;
 };
-export type GraphNodeDrawer<N = unknown, Native = unknown> = (this: void, drawing: GraphNodeDrawContext<N, Native>) => void;
-export type GraphEdgeDrawContext<E = unknown, Native = unknown> = Native & EdgeDrawing<GraphEdgeView<E>> & {
+export type GraphNodeDrawer<N = unknown, Raw = unknown> = (this: void, drawing: GraphNodeDrawContext<N, Raw>) => void;
+export type GraphEdgeDrawContext<E = unknown, Raw = unknown, Legacy = unknown> = Legacy & EdgeDrawing<GraphEdgeView<E>, Raw> & {
     readonly arrow: GraphEdgePaint["arrow"];
     readonly drawArrow: () => void;
 };
-export type GraphEdgeDrawer<E = unknown, Native = unknown> = (this: void, drawing: GraphEdgeDrawContext<E, Native>) => void;
+export type GraphEdgeDrawer<E = unknown, Raw = unknown, Legacy = unknown> = (this: void, drawing: GraphEdgeDrawContext<E, Raw, Legacy>) => void;
 export type GraphEdgeBender<E = unknown> = (this: void, view: GraphEdgeView<E>) => number | undefined;
-export interface GraphRendererOptions<E = unknown, N = unknown, Native = unknown> {
+export interface GraphRendererOptions<E = unknown, N = unknown, Raw = unknown, Legacy = unknown> {
     readonly theme: "light" | "dark";
     readonly colors?: { readonly [K in keyof GraphPalette]?: string | undefined } | undefined;
     readonly roleColors?: Readonly<Record<string, string>> | undefined;
@@ -44,8 +43,8 @@ export interface GraphRendererOptions<E = unknown, N = unknown, Native = unknown
         readonly fallback?: "callout" | undefined;
     } | undefined;
     readonly topologyTransitions?: boolean | undefined;
-    readonly drawNode?: GraphNodeDrawer<N, Native> | undefined;
-    readonly drawEdge?: GraphEdgeDrawer<E, Native> | undefined;
+    readonly drawNode?: GraphNodeDrawer<N, Raw> | undefined;
+    readonly drawEdge?: GraphEdgeDrawer<E, Raw, Legacy> | undefined;
     readonly edgeBend?: GraphEdgeBender<E> | undefined;
     readonly nodeRadius?: number | undefined;
 }
@@ -60,12 +59,12 @@ export interface Renderer<Surface> {
 export interface DataRenderer<Surface, E, N> {
     readonly render: <Node extends N, Event>(surface: Surface, frame: Frame<GraphSnapshot<Node, E>, Event>, size: GraphRenderSize) => void;
 }
-export interface GraphFactory<Surface, Native> {
-    (options: GraphRendererOptions<unknown, unknown, Native> & {
+export interface GraphFactory<Surface, Raw, Legacy = unknown> {
+    (options: GraphRendererOptions<unknown, unknown, Raw, Legacy> & {
         readonly drawNode?: undefined;
         readonly drawEdge?: undefined;
         readonly edgeBend?: undefined;
     }): Renderer<Surface>;
-    <E, N = unknown>(options: GraphRendererOptions<E, N, Native>): DataRenderer<Surface, E, N>;
-    (options: GraphRendererOptions<unknown, unknown, Native>): Renderer<Surface>;
+    <E, N = unknown>(options: GraphRendererOptions<E, N, Raw, Legacy>): DataRenderer<Surface, E, N>;
+    (options: GraphRendererOptions<unknown, unknown, Raw, Legacy>): Renderer<Surface>;
 }

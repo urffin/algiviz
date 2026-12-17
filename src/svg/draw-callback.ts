@@ -13,8 +13,8 @@ function paint(style: ShapePaint): Record<string, string | number> {
     return attrs;
 }
 
-export function svgPainter(add: Add, group: SVGGElement, assertActive: () => void): Painter {
-    return createPainter(assertActive, {
+export function svgPainter(add: Add, group: SVGGElement, assertActive: () => void): Painter<SVGGElement> {
+    return createPainter(group, assertActive, {
         circle(o) {
             add("circle", { cx: o.x, cy: o.y, r: o.radius, ...paint(o) }, group);
         },

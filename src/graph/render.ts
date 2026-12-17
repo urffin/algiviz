@@ -12,14 +12,14 @@ import type {
 
 type Edge = GraphEdgePaint & { color: string; text: string; lineWidth: number };
 type Node = GraphNodePaint & { color: string; text: string };
-interface GraphPlan<Native> {
+interface GraphPlan<Raw, Legacy> {
     colors: GraphPalette;
     topologyTransitions: boolean;
     radius: number;
     edges: Edge[];
     nodes: Node[];
-    drawEdge: GraphEdgeDrawer<unknown, Native> | undefined;
-    drawNode: GraphNodeDrawer<unknown, Native> | undefined;
+    drawEdge: GraphEdgeDrawer<unknown, Raw, Legacy> | undefined;
+    drawNode: GraphNodeDrawer<unknown, Raw> | undefined;
     measure(ctx: GraphTextContext): {
         labels: ReadonlyMap<Edge, EdgeLabelPaint> | undefined;
         captions: ReturnType<typeof graphCaptions>;
@@ -63,8 +63,8 @@ export function dimension(value: unknown): number {
     return value;
 }
 
-export function createGraphRendererFor<Surface, Native>(options: unknown,
-    paint: (surface: Surface, size: GraphRenderSize, prepare: () => GraphPlan<Native>) => void) {
+export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: unknown,
+    paint: (surface: Surface, size: GraphRenderSize, prepare: () => GraphPlan<Raw, Legacy>) => void) {
     const fields = record(options, ["theme", "colors", "roleColors", "nodeCaptions", "edgeLabels", "drawEdge", "drawNode", "edgeBend", "nodeRadius"], ["theme"]);
     if (fields.theme !== "light" && fields.theme !== "dark") throw new TypeError("Graph renderer theme must be light or dark");
     const colors = { ...palettes[fields.theme] }, keys = Object.keys(colors) as (keyof GraphPalette)[];
@@ -102,9 +102,9 @@ export function createGraphRendererFor<Surface, Native>(options: unknown,
     }
     const topologyTransitions = topology?.value === true;
     if (fields.drawEdge !== undefined && typeof fields.drawEdge !== "function") throw new TypeError("Graph drawEdge must be a function");
-    const drawEdge = fields.drawEdge as GraphEdgeDrawer<unknown, Native> | undefined;
+    const drawEdge = fields.drawEdge as GraphEdgeDrawer<unknown, Raw, Legacy> | undefined;
     if (fields.drawNode !== undefined && typeof fields.drawNode !== "function") throw new TypeError("Graph drawNode must be a function");
-    const drawNode = fields.drawNode as GraphNodeDrawer<unknown, Native> | undefined;
+    const drawNode = fields.drawNode as GraphNodeDrawer<unknown, Raw> | undefined;
     if (fields.edgeBend !== undefined && typeof fields.edgeBend !== "function") throw new TypeError("Graph edgeBend must be a function");
     const edgeBend = fields.edgeBend as GraphEdgeBender | undefined;
     const nodeRadius = fields.nodeRadius === undefined ? 16 : fields.nodeRadius;
