@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Grid renderer checks</title>
+<style>body{font:15px system-ui}iframe{display:block;height:1060px;border:0}</style>
+<h1>Maze BFS · Canvas and SVG</h1>
+<pre id="report"></pre>
+<iframe title="Maze playback" width="694"></iframe>
+<script type="module">
+const host = document.querySelector('iframe');
+const log = message => document.querySelector('#report').textContent += message + '\n';
+const check = (ok, message) => { if (!ok) throw Error(message); };
+const loaded = new Promise(resolve => host.onload = resolve);
+host.src = '../examples/grid-renderers.html';
+await loaded;
+const doc = host.contentDocument, win = host.contentWindow;
+const $ = selector => doc.querySelector(selector);
+const canvas = $('.stage canvas'), svg = $('.stage svg');
+const status = () => $('#status').textContent;
+const control = action => $(`[data-action="${action}"]`);
+const route = () => svg.querySelector('path[stroke="#064f49"]');
+const frame = () => new Promise(resolve => win.requestAnimationFrame(resolve));
+function select(id, value) {
+    const node = $('#' + id);
+    node.value = value;
+    node.dispatchEvent(new win.Event('change', { bubbles: true }));
+    check(!$('#error').textContent, $('#error').textContent);
+}
+function click(action) {
+    const node = control(action);
+    check(!node.disabled && !node.hidden, 'Unavailable ' + action);
+    node.click();
+}
+function roundTrip() {
+    const player = $('.algiviz-player'), bitmap = canvas.toDataURL();
+    const info = () => [status(), $('#queue').textContent, $('#counters').textContent, control('seek').value,
+        $('[data-role=stream]').textContent, player.dataset.phase].join('|');
+    const initial = info();
+    select('backend', 'SVG');
+    check(info() === initial && $('.algiviz-player') === player, 'Switch changed playback');
+    check(svg.querySelectorAll('rect[data-cell]').length === 35, 'Missing or stale cells');
+    const size = svg.getBoundingClientRect();
+    check(canvas.width === Math.round(size.width * win.devicePixelRatio) &&
+        canvas.height === Math.round(size.height * win.devicePixelRatio), 'Wrong bitmap size');
+    select('backend', 'Canvas');
+    check(bitmap === canvas.toDataURL() && info() === initial, 'Canvas or search state changed');
+}
+try {
+    for (const mode of ['history', 'generator']) {
+        select('mode', mode);
+        check(status().startsWith('Step 0 '), 'Initial frame');
+        click('play');
+        select('backend', 'SVG');
+        await frame();
+        check($('.algiviz-player').dataset.phase === 'playing', 'Playback stopped');
+        click('play');
+        select('backend', 'Canvas');
+        click('restart');
+        for (let i = 0; i < 4; i++) click('next');
+        roundTrip();
+        select('backend', 'SVG');
+        check(svg.textContent.includes('d=1'), 'Distance labels');
+        const fourth = svg.innerHTML;
+        click('previous');
+        check(status().startsWith('Step 3 '), 'Previous');
+        select('backend', 'Canvas');
+        click('next');
+        check(status().startsWith('Step 4 '), 'Next');
+        select('backend', 'SVG');
+        check(svg.innerHTML === fourth, 'Replay changed the fourth SVG frame');
+        select('backend', 'Canvas');
+        if (mode === 'history') {
+            $('#fade').click();
+            roundTrip();
+            select('backend', 'SVG');
+            check(route()?.getAttribute('opacity') === '0.5', 'Halfway through transition');
+            click('previous');
+            check(!route(), 'Stale SVG path');
+            click('next');
+        } else {
+            check(control('seek').hidden, 'Stream should not expose seeking');
+            for (let i = 4; i < 67; i++) click('next');
+            roundTrip();
+            select('backend', 'SVG');
+        }
+        check(status().includes('10 moves') && route()?.getAttribute('opacity') === '1', 'Final path');
+        check(route().getAttribute('d').split('L').length === 11, 'Path geometry');
+        check(svg.querySelector('clipPath path')?.getAttribute('clip-rule') === 'evenodd', 'Path label cutouts');
+        check(svg.querySelectorAll('rect[fill="#62e3bc"]').length === 11 && svg.textContent.includes('d=10'), 'Path cells');
+        host.width = '390';
+        await frame(); await frame(); await frame();
+        check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'Mobile overflow');
+        check(svg.viewBox.baseVal.width < 390 && route(), 'SVG resize');
+        select('backend', 'Canvas');
+        roundTrip();
+        if (mode === 'generator') {
+            const final = svg.innerHTML;
+            for (let i = 0; i < 31; i++) click('previous');
+            check(status().startsWith('Step 36 ') && control('previous').disabled, 'Rewind boundary');
+            roundTrip();
+            select('backend', 'SVG');
+            check(!route(), 'Route after rewind');
+            for (let i = 0; i < 31; i++) click('next');
+            check(route() && status().includes('10 moves'), 'Replay from buffer');
+            check(svg.innerHTML === final, 'Replayed SVG differs from buffered final frame');
+        } else {
+            const seek = control('seek');
+            seek.value = '0';
+            seek.dispatchEvent(new win.Event('input', { bubbles: true }));
+            check(status().startsWith('Step 0 '), 'Seek to start');
+        }
+        select('backend', 'Canvas');
+        host.width = '694';
+        await frame(); await frame(); await frame();
+        log(mode + ' · PASS · playback, switching, rewind, 11 path cells, resize');
+    }
+    select('mode', 'history');
+    select('backend', 'SVG');
+    for (const preset of ['same', 'blocked']) {
+        select('preset', preset);
+        const seek = control('seek');
+        seek.value = seek.max;
+        seek.dispatchEvent(new win.Event('input', { bubbles: true }));
+        check(!route() && status().includes(preset === 'same' ? '0 moves' : 'No path'), preset);
+    }
+    log('PASS · zero moves and unreachable target');
+} catch (error) { log('FAIL · ' + error.stack); }
+</script>
+</html>

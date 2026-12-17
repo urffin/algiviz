@@ -1,5 +1,6 @@
 import {createGridRenderer,type GridPalette,type GridCellPresentation,type GridRendererOptions,type GridRenderSize,type GridRenderer} from '@grundyjs/algiviz/canvas/grid';
 import {createGridTrace,type GridFrame,type GridCellView} from '@grundyjs/algiviz/grid';
+import {createGridRenderer as createSvgGrid, type GridRenderer as SvgGridRenderer} from '@grundyjs/algiviz/svg/grid';
 export type PublicGridCanvasTypes=[GridPalette,GridCellPresentation,GridRendererOptions,GridRenderSize,GridRenderer];
 declare const context:CanvasRenderingContext2D,offscreen:OffscreenCanvasRenderingContext2D;
 const renderer=createGridRenderer<number>({theme:'light',colors:{resultText:'#fff'},roleColors:{wall:'#111'},presentCell(cell,snapshot){
@@ -9,6 +10,12 @@ const renderer=createGridRenderer<number>({theme:'light',colors:{resultText:'#ff
 if(typeof renderer.render!=='function'||Object.keys(renderer).join()!=='render')throw Error('Installed grid Canvas API failed');
 const t=createGridTrace({rows:1,columns:2,values:[1,2]}),first=t.start(),final=t.done({result:{path:[{row:0,column:0},{row:0,column:1}]}});
 const frame:GridFrame<number,undefined>={previous:first.state,current:final.state,progress:.5,stepIndex:1,event:undefined};
+const svgRenderer: SvgGridRenderer<number> = createSvgGrid<number>({theme:'dark',presentCell:cell=>({label:String(cell.value)})});
+export function gridSvgTypes(svg: SVGSVGElement) {
+    svgRenderer.render(svg,frame,{width:328,height:218});
+    // @ts-expect-error SVG rendering requires an SVG element.
+    svgRenderer.render(context,frame,{width:328,height:218});
+}
 export function gridCanvasTypes(ctx:CanvasRenderingContext2D){renderer.render(ctx,frame,{width:328,height:218});createGridRenderer({theme:'dark',presentCell:undefined,cellGap:undefined,path:'hidden',cellCaptions:'hidden'}).render(ctx,frame,{width:0,height:0});}
 export function negativeCases(){
     // @ts-expect-error required theme

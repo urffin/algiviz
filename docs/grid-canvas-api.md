@@ -8,6 +8,42 @@ The package has 14 entries, 30 runtime names and 155 type-only exports (143 dist
 The twelve previous entries are preserved. [Changes and migration](release-1.3.md) ·
 [Native acceptance](checks/grid-canvas-browser-2026-11-20.json).
 
+## Switching between Canvas and SVG
+
+**Unreleased.** The new `/svg/grid` entry exports `createGridRenderer` with
+the same options, logical size and frame as `/canvas/grid`. Both renderers
+use the same cell positions, colors, caption fitting, path transitions and
+cutouts around labels. For a grid of strings, create the two renderers once.
+
+```js
+import { createGridRenderer as forCanvas } from '@grundyjs/algiviz/canvas/grid';
+import { createGridRenderer as forSvg } from '@grundyjs/algiviz/svg/grid';
+
+const options = {
+    theme: 'dark',
+    presentCell: ({ value }) => ({ label: value, color: value === '#' ? '#172132' : undefined })
+};
+const bitmap = forCanvas(options);
+const vector = forSvg(options);
+
+function draw(frame, size) {
+    if (backend.value === 'SVG') vector.render(svg, frame, size);
+    else bitmap.render(ctx, frame, size);
+}
+```
+
+On a switch, show the selected surface and redraw `player.frame` with the
+current logical size. The [BFS demo](../examples/grid-renderers-demo.mjs)
+uses `mapFrame` to project the grid from the search state. The same player
+keeps its timeline in history mode or its rewind buffer in generator mode.
+
+Use a dedicated SVG root. Each draw updates the viewBox and replaces its
+children. A zero width or height clears the SVG. Imports and factory calls
+work without a DOM. Drawing needs an SVG DOM, including the owner document,
+namespace-aware element creation, fragments and child replacement.
+If Canvas 2D metrics are unavailable, Grid estimates text width at 0.65 em
+per code point. Label fitting and cutouts can differ with this approximation.
+
 ## Public declarations
 
 Public declarations for @grundyjs/algiviz/canvas/grid in 1.3.0.

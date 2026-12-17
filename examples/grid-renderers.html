@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AlgiViz · Maze search in Canvas and SVG</title>
+    <style>
+        * { box-sizing: border-box }
+        body { margin: 0; background: #101827; color: #f1f5f9; font: 16px/1.5 system-ui }
+        main { max-width: 860px; margin: auto; padding: 22px 24px }
+        a { color: #83e6cf }
+        h1 { margin: 12px 0 4px; font-size: clamp(24px, 4vw, 32px); line-height: 1.2 }
+        p { margin: 8px 0; color: #bacbe2 }
+        .controls, .legend { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0 }
+        label { display: grid; gap: 6px; font-size: 14px; color: #bacbe2 }
+        button, select { font: 16px system-ui; padding: 8px 10px; height: 42px; border: 1px solid #536682;
+            border-radius: 7px; color: #f1f5f9; background: #1d2b40; cursor: pointer }
+        button { color: #83e6cf }
+        :focus-visible { outline: 2px solid #83e6cf; outline-offset: 3px }
+        .stage { position: relative; margin: 6px 0 }
+        .stage canvas { display: block; width: 100% }
+        .stage svg { position: absolute; inset: 0; width: 100%; height: 100% }
+        .stage [aria-hidden=true] { visibility: hidden }
+        .legend { font-size: 14px; gap: 8px 18px; margin: 12px 0 }
+        .legend span::before { content: ''; display: inline-block; margin-right: 6px; width: 11px; height: 11px;
+            border-radius: 3px; background: var(--swatch) }
+        #status { font-weight: 600; color: #f1f5f9 }
+        #queue, #status, #counters { font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+        #error { color: #fca5a5 }
+        @media (max-width: 560px) {
+            main { padding: 14px }
+            .controls label:first-child { width: 100% }
+            .controls { gap: 8px }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <a href="./index.html">All examples</a>
+    <h1>Maze search · BFS</h1>
+    <p>Find the shortest path from S to T. Switch renderers at any step without restarting the search.</p>
+    <div class="controls">
+        <label>Maze<select id="preset"></select></label>
+        <label>Playback<select id="mode"><option value="history">History</option><option value="generator">Generator</option></select></label>
+        <label>Renderer<select id="backend"><option>Canvas</option><option>SVG</option></select></label>
+        <button id="fade">Show path transition</button>
+    </div>
+    <div id="player">
+        <div class="stage" role="img" aria-label="BFS maze with distances from S, walls marked # and target T" aria-describedby="status queue">
+            <canvas></canvas>
+            <svg aria-hidden="true"></svg>
+        </div>
+    </div>
+    <div class="legend">
+        <span style="--swatch:#6847b7">Queued</span><span style="--swatch:#a55209">Current</span>
+        <span style="--swatch:#395474">Visited</span><span style="--swatch:#62e3bc">Shortest path</span>
+    </div>
+    <p id="error" role="alert"></p>
+    <p id="status" role="status"></p>
+    <p id="counters"></p><p id="queue"></p>
+    <p id="hint"></p>
+    <p>Each move costs one. The distance from S is shown as d. Queue coordinates are (row, column), starting at 1.</p>
+    <a href="./grid-player.html">Open the Canvas-only BFS demo</a>
+</main>
+<script type="importmap">
+{
+    "imports": {
+        "@grundyjs/algiviz/grid": "../dist/grid/index.js",
+        "@grundyjs/algiviz/canvas/grid": "../dist/canvas/grid.js",
+        "@grundyjs/algiviz/svg/grid": "../dist/svg/grid.js",
+        "@grundyjs/algiviz/playback": "../dist/playback/index.js",
+        "@grundyjs/algiviz/player": "../dist/player/index.js",
+        "@grundyjs/algiviz/canvas/viewport": "../dist/canvas/viewport.js"
+    }
+}
+</script>
+<script type="module" src="./grid-renderers-demo.mjs"></script>
+</body>
+</html>

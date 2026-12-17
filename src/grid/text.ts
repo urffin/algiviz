@@ -1,12 +1,18 @@
-import type { GridBox, GridCellBox, GridGeometry } from "./grid-layout.js";
-import { finite } from "./grid-layout.js";
+import type { GridBox, GridCellBox, GridGeometry } from "./layout.js";
+import { finite } from "./layout.js";
 
 export interface GridText { text: string; font: number; x: number; y: number; box: GridBox; cellIndex: number; caption: boolean }
+export type GridMeasure = (text: string, font: number) => {
+    width: number;
+    actualBoundingBoxLeft?: number;
+    actualBoundingBoxRight?: number;
+    actualBoundingBoxAscent?: number;
+    actualBoundingBoxDescent?: number;
+};
 interface Metrics { minX: number; maxX: number; minY: number; maxY: number; width: number; height: number; font: number; text: string }
 function line(value: string): string { return value.replace(/[\r\n\u2028\u2029]+/g, " "); }
-function metrics(ctx: CanvasRenderingContext2D, value: string, font: number): Metrics {
-    ctx.font = `${font}px sans-serif`;
-    const m = ctx.measureText(value);
+function metrics(measure: GridMeasure, value: string, font: number): Metrics {
+    const m = measure(value, font);
     if (!m || typeof m !== "object") throw new RangeError("Invalid grid text metrics");
     const width: unknown = m.width;
     if (typeof width !== "number" || !Number.isFinite(width) || width < 0) throw new RangeError("Invalid grid text advance");
@@ -16,7 +22,7 @@ function metrics(ctx: CanvasRenderingContext2D, value: string, font: number): Me
     const minY = Math.min(-0.8 * font, -(ink[2] ?? 0.8 * font)), maxY = Math.max(0.2 * font, ink[3] ?? 0.2 * font);
     return { minX, maxX, minY, maxY, width: finite(maxX - minX), height: finite(maxY - minY), font, text: value };
 }
-export function gridText(ctx: CanvasRenderingContext2D, geometry: GridGeometry,
+export function gridText(measure: GridMeasure, geometry: GridGeometry,
     labels: readonly (string | undefined)[], captions: readonly (string | null)[]): readonly GridText[] {
     const output: GridText[] = [];
     for (let i = 0; i < geometry.cells.length; i++) {
@@ -26,7 +32,7 @@ export function gridText(ctx: CanvasRenderingContext2D, geometry: GridGeometry,
         const primary = new Map<number, Metrics>(), secondary = new Map<number, Metrics>();
         const get = (value: string, font: number, cache: Map<number, Metrics>) => {
             let measured = cache.get(font);
-            if (!measured) { measured = metrics(ctx, value, font); cache.set(font, measured); }
+            if (!measured) { measured = metrics(measure, value, font); cache.set(font, measured); }
             return measured;
         };
         function place(m: Metrics, y: number, isCaption: boolean): GridText | null {

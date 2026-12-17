@@ -8,6 +8,43 @@
 Прежние двенадцать entry сохраняются. [Изменения и миграция](release-1.3.md) ·
 [Нативная приёмка](../checks/grid-canvas-browser-2026-11-20.json).
 
+## Переключение Canvas и SVG
+
+**Пока не выпущено.** Фабрика `createGridRenderer` из `/svg/grid` принимает
+те же настройки, кадр и логические размеры, что и `/canvas/grid`. У них общие
+координаты ячеек, цвета, подбор подписей, переходы между маршрутами и вырезы
+вокруг текста. Для сетки со строковыми значениями создайте оба рендерера один раз.
+
+```js
+import { createGridRenderer as forCanvas } from '@grundyjs/algiviz/canvas/grid';
+import { createGridRenderer as forSvg } from '@grundyjs/algiviz/svg/grid';
+
+const options = {
+    theme: 'dark',
+    presentCell: ({ value }) => ({ label: value, color: value === '#' ? '#172132' : undefined })
+};
+const bitmap = forCanvas(options);
+const vector = forSvg(options);
+
+function draw(frame, size) {
+    if (backend.value === 'SVG') vector.render(svg, frame, size);
+    else bitmap.render(ctx, frame, size);
+}
+```
+
+При переключении покажите выбранную поверхность и перерисуйте `player.frame`
+в текущих логических размерах. [Демо BFS](../../examples/grid-renderers-demo.mjs)
+выделяет сетку из состояния поиска через `mapFrame`. У того же плеера сохраняется
+шкала времени в режиме history или буфер перемотки в режиме generator.
+
+Выделите отдельный корневой элемент SVG. При каждом рисовании обновляется
+`viewBox` и заменяются дочерние элементы. При нулевой ширине или высоте SVG
+очищается. Импорт и создание рендерера работают без DOM. Для отрисовки нужен
+SVG DOM с документом, созданием элементов через `createElementNS`, фрагментами
+и заменой дочерних узлов. Если метрики Canvas 2D недоступны, Grid оценивает
+ширину по 0,65 em на кодовую точку. Из-за приближения подбор размера подписи
+и вырезы вокруг текста могут отличаться.
+
 ## Публичные декларации
 
 Публичные декларации @grundyjs/algiviz/canvas/grid в 1.3.0.

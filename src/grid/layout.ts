@@ -1,4 +1,4 @@
-import type { GridCoordinate, GridInput } from "../grid/types.js";
+import type { GridCoordinate, GridInput } from "./types.js";
 
 export interface GridBox { left: number; top: number; right: number; bottom: number }
 export interface GridCellBox extends GridBox { x: number; y: number }

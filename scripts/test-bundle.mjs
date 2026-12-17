@@ -21,6 +21,8 @@ const existing = ['playback', 'scene', 'array', 'canvas']
 const sources = {
     svg: "export { createArrayRenderer } from '@grundyjs/algiviz/svg';",
     svgDynamic: existing + "\nexport async function loadSvg() { return import('@grundyjs/algiviz/svg'); }",
+    gridSvg: "export { createGridRenderer } from '@grundyjs/algiviz/svg/grid';",
+    gridSvgDynamic: existing + "\nexport async function loadGridSvg() { return import('@grundyjs/algiviz/svg/grid'); }",
     listCanvas: "export { createListRenderer } from '@grundyjs/algiviz/canvas/list';",
     listCanvasDynamic: existing + "\nexport async function loadListCanvas() { return import('@grundyjs/algiviz/canvas/list'); }",
     list: "export { createListTrace, listScene } from '@grundyjs/algiviz/list';",
@@ -119,10 +121,16 @@ try {
             if (!['graph', 'graphCanvas'].includes(name)) assert.equal(initialModules.some(path => path.includes('/dist/graph/')), false, `${name}: graph code in initial bundle`);
             const allModules = Object.values(result.outputs).flatMap(output => Object.keys(output.inputs));
             const isSvg = path => path.includes('/dist/svg/');
-            assert.equal(initialModules.some(isSvg), name === 'svg', name + ': SVG in initial bundle');
-            assert.equal(allModules.some(isSvg), name === 'svg' || name === 'svgDynamic', name + ': SVG dependency');
-            if (name === 'svg') assert.equal(allModules.some(path => path.includes('/dist/canvas/')), false,
+            const gridSvg = name === 'gridSvg' || name === 'gridSvgDynamic';
+            assert.equal(initialModules.some(isSvg), name === 'svg' || name === 'gridSvg', name + ': SVG in initial bundle');
+            assert.equal(allModules.some(isSvg), name === 'svg' || name === 'svgDynamic' || gridSvg, name + ': SVG dependency');
+            assert.equal(allModules.some(path => path.endsWith('/dist/svg/grid.js')), gridSvg, name + ': SVG grid dependency');
+            if (name === 'svg' || name === 'gridSvg') assert.equal(allModules.some(path => path.includes('/dist/canvas/')), false,
                 'SVG imported a Canvas renderer');
+            if (gridSvg) {
+                assert.equal(allModules.some(path => path.endsWith('/dist/svg/index.js')), false);
+                if (name === 'gridSvgDynamic') assert.equal(initialModules.some(path => path.includes('/dist/grid/')), false);
+            }
             if (!['tree', 'treeCanvas'].includes(name)) assert.equal(initialModules.some(path => path.includes('/dist/tree/')), false, 'Unexpected initial tree dependency');
             if (!['tree', 'treeDynamic', 'treeCanvas', 'treeCanvasDynamic'].includes(name)) assert.equal(allModules.some(path => path.includes('/dist/tree/')), false, 'Unrelated entry loaded tree code');
             if (!['list', 'listDynamic', 'listCanvas', 'listCanvasDynamic'].includes(name)) assert.equal(allModules.some(path => path.includes('/dist/list/')), false, 'Unrelated entry loaded list code');
@@ -155,7 +163,7 @@ try {
                     assert.equal(initialModules.some(canvasTree), false);
                 }
             }
-            if (!['grid', 'gridDynamic', 'gridCanvas', 'gridCanvasDynamic'].includes(name)) assert.equal(allModules.some(path => path.includes('/dist/grid/')), false, 'Unrelated entry loaded grid code');
+            if (!gridSvg && !['grid', 'gridDynamic', 'gridCanvas', 'gridCanvasDynamic'].includes(name)) assert.equal(allModules.some(path => path.includes('/dist/grid/')), false, 'Unrelated entry loaded grid code');
             const canvasGrid = path => /\/canvas\/grid(?:-layout|-state|-text)?\.js$/.test(path);
             if (!['gridCanvas', 'gridCanvasDynamic'].includes(name)) assert.equal(allModules.some(canvasGrid), false, 'Unrelated entry loaded Canvas grid');
             if (name === 'gridCanvas' || name === 'gridCanvasDynamic') {
@@ -245,6 +253,10 @@ try {
                 const entryUrl = pathToFileURL(join(current, result.entry)).href;
                 const check = `const m = await import(${JSON.stringify(entryUrl)});
                     if (typeof document !== 'undefined') throw Error('Unexpected DOM');
+                    if (${JSON.stringify(gridSvg)}) {
+                        const svg = ${JSON.stringify(name)} === 'gridSvg' ? m : await m.loadGridSvg();
+                        if (typeof svg.createGridRenderer({theme:'dark'}).render !== 'function') throw Error('Bundled SVG Grid API failed');
+                    }
                     if (${JSON.stringify(name)} === 'svg' || ${JSON.stringify(name)} === 'svgDynamic') {
                         const svg = ${JSON.stringify(name)} === 'svg' ? m : await m.loadSvg();
                         const renderer = svg.createArrayRenderer({theme:'dark'});

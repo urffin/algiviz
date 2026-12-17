@@ -13,6 +13,7 @@ const expected = {
     array: ['createArrayPlayer', 'createArrayTimeline', 'createArrayTrace', 'defineArrayAlgorithm'],
     canvas: ['arrayScene', 'createArrayRenderer', 'createSortRenderer'],
     svg: ['createArrayRenderer'],
+    'svg/grid': ['createGridRenderer'],
     player: ['Player'],
     'canvas/viewport': ['createCanvasViewport'],
     worker: ['createWorkerSourceFactory', 'WorkerSourceError'],

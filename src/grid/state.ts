@@ -1,6 +1,6 @@
-import type { GridSnapshot, GridCellView } from "../grid/types.js";
-import { record, captureGrid, offset } from "../grid/validation.js";
-import { captureAnnotations, captureCaptions, result } from "../grid/attributes.js";
+import type { GridSnapshot, GridCellView } from "./types.js";
+import { record, captureGrid, offset } from "./validation.js";
+import { captureAnnotations, captureCaptions, result } from "./attributes.js";
 
 /** Own validated endpoint containers before any application presentation callback. */
 export function gridSnapshot<Value>(source: unknown): GridSnapshot<Value> {

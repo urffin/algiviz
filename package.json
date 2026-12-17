@@ -71,6 +71,11 @@
       "import": "./dist/svg/index.js",
       "default": "./dist/svg/index.js"
     },
+    "./svg/grid": {
+      "types": "./dist/svg/grid.d.ts",
+      "import": "./dist/svg/grid.js",
+      "default": "./dist/svg/grid.js"
+    },
     "./worker": {
       "types": "./dist/worker/index.d.ts",
       "import": "./dist/worker/index.js",
