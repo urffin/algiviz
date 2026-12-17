@@ -11,6 +11,7 @@
     "dist/playback",
     "dist/scene",
     "dist/canvas",
+    "dist/svg",
     "dist/player",
     "dist/worker",
     "README.md",
@@ -64,6 +65,11 @@
       "types": "./dist/canvas/index.d.ts",
       "import": "./dist/canvas/index.js",
       "default": "./dist/canvas/index.js"
+    },
+    "./svg": {
+      "types": "./dist/svg/index.d.ts",
+      "import": "./dist/svg/index.js",
+      "default": "./dist/svg/index.js"
     },
     "./worker": {
       "types": "./dist/worker/index.d.ts",

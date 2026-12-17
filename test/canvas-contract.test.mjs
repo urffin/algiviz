@@ -114,6 +114,64 @@ test('zero-sized bitmap remains a no-op, including invalid progress', () => {
     }
 });
 
+test('array logical dimensions scale the full frame and restore the context without resizing', () => {
+    const renderer = createArrayRenderer({ theme: 'dark' });
+    const size = Object.freeze({ width: 355.5, height: 177.75 });
+    const bitmap = Object.freeze({ width: 445, height: 222 });
+    const logical = recordingContext({ canvas: size });
+    const actual = recordingContext({ ...inherited, canvas: bitmap });
+    const before = actual.settings();
+    const sample = frame(highlight, .35);
+    renderer.render(logical.ctx, sample);
+    renderer.render(actual.ctx, sample, size);
+    const transform = [bitmap.width / size.width, 0, 0, bitmap.height / size.height, 0, 0];
+    assert.deepEqual(actual.draws, logical.draws.map(draw => ({
+        ...draw, settings: { ...draw.settings, transform }
+    })));
+    assert.deepEqual(actual.settings(), before);
+    assert.equal(actual.ctx.canvas, bitmap);
+
+    const legacy = recordingContext({ canvas: bitmap });
+    renderer.render(legacy.ctx, sample);
+    for (const dimensions of [undefined, bitmap]) {
+        const same = recordingContext({ ...inherited, canvas: bitmap });
+        renderer.render(same.ctx, sample, dimensions);
+        assert.deepEqual(same.draws, legacy.draws);
+    }
+    const failed = recordingContext(inherited, 3), initial = failed.settings();
+    assert.throws(() => renderer.render(failed.ctx, sample, size), error => error === failed.failure);
+    assert.deepEqual(failed.settings(), initial);
+});
+
+test('array label threshold uses logical cell width independently of bitmap resolution', () => {
+    let calls = 0;
+    const renderer = createSortRenderer({ theme: 'light', itemLabel() { calls++; } });
+    const { ctx } = recordingContext();
+    renderer.render(ctx, frame(), { width: 79, height: 50 });
+    assert.equal(calls, 0);
+    ctx.canvas = { width: 40, height: 25 };
+    renderer.render(ctx, frame(), { width: 80, height: 50 });
+    assert.equal(calls, 3);
+    renderer.render(ctx, frame());
+    assert.equal(calls, 3);
+});
+
+test('array render size errors and empty dimensions never touch the context', () => {
+    const renderer = createArrayRenderer({ theme: 'dark' });
+    const target = recordingContext();
+    for (const size of [null, 4, {}, { width: '10', height: 10 }, { width: 30 }])
+        assert.throws(() => renderer.render(target.ctx, frame(), size), TypeError);
+    for (const bad of [-1, NaN, Infinity, Number.MIN_VALUE]) {
+        for (const size of [{ width: bad, height: 10 }, { width: 10, height: bad }])
+            assert.throws(() => renderer.render(target.ctx, frame(), size), RangeError);
+    }
+    for (const size of [{ width: 0, height: 100 }, { width: 100, height: 0 }])
+        renderer.render(target.ctx, frame(start, NaN), size);
+    target.ctx.canvas.width = 0;
+    renderer.render(target.ctx, frame(start, NaN), { width: 720, height: 360 });
+    assert.deepEqual(target.calls, []);
+});
+
 test('both renderer names require an explicit light/dark theme and accept undefined colors', () => {
     assert.equal(createArrayRenderer, createSortRenderer);
     const invalid = [undefined, null, {}, { theme: undefined }, { theme: null }, { theme: '' },

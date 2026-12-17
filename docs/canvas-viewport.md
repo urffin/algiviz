@@ -147,10 +147,10 @@ reset native canvas state. Drawing must re-establish its paint settings and use
 balanced save/restore for local transforms or clipping. The helper does not clear,
 draw, restore arbitrary caller context state or roll back pixels.
 
-This is a **CSS-coordinate helper**. The array renderer keeps reading native bitmap
-dimensions and drawing under an identity transform; using the helper does not
-turn that renderer into a CSS-coordinate renderer. The first contract adds no
-bitmap mode, renderer adapter or changes to its label thresholds.
+The two-argument array renderer still uses bitmap pixels. The
+[unreleased logical size option](array.md#drawing-and-coordinates) lets you
+pass the non-null result of `resize` as `renderer.render(viewport.context, frame, size)`
+to lay out the array in CSS pixels. The viewport applies the pixel ratio when sizing the bitmap.
 
 ## Resize and invalidation
 

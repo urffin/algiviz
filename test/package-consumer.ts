@@ -1,5 +1,6 @@
 import { createArrayTrace, defineArrayAlgorithm, createArrayPlayer, createArrayTimeline, type SortedRegions } from "@grundyjs/algiviz/array";
-import { arrayScene, createArrayRenderer } from "@grundyjs/algiviz/canvas";
+import { arrayScene, createArrayRenderer, type ArrayLayout, type ArrayRenderSize } from "@grundyjs/algiviz/canvas";
+import { createArrayRenderer as createSvgArrayRenderer, type ArrayRendererOptions as SvgOptions } from "@grundyjs/algiviz/svg";
 import { createSceneRenderer, type Scene } from "@grundyjs/algiviz/scene";
 import { createPlayer, createTimeline, createRewindBuffer, type RewindBuffer, type Step } from "@grundyjs/algiviz/playback";
 import { createAsyncSource, type AsyncSourceSignal } from "@grundyjs/algiviz/playback";
@@ -155,6 +156,28 @@ catch (error) { progressRejected = error instanceof RangeError; }
 check(progressRejected && canvasDraws === 0, 'Installed renderer drew an invalid frame');
 createArrayRenderer(noColors).render(canvasContext, lazy.frame);
 check(canvasDraws > 0, 'Installed renderer did not draw a valid frame');
+const logicalSize: ArrayRenderSize = { width: 400, height: 225 };
+const arrayView: ArrayLayout | null = createArrayRenderer(noColors).layout(lazy.frame, logicalSize);
+const svgOptions: SvgOptions = noColors;
+const svgRenderer = createSvgArrayRenderer(svgOptions);
+check(JSON.stringify(svgRenderer.layout(lazy.frame, logicalSize)) === JSON.stringify(arrayView),
+    'Installed SVG and Canvas layouts diverged');
+check(arrayView?.width === logicalSize.width && arrayView.bars.length === lazy.frame.current.slots.length,
+    'Installed array layout differs from the frame');
+const priorDraws = canvasDraws;
+createSortRenderer(noColors).render(canvasContext, lazy.frame, logicalSize);
+check(canvasDraws > priorDraws, 'Installed renderer did not draw with a logical size');
+if (false) {
+    // @ts-expect-error Both logical dimensions are required.
+    createArrayRenderer(noColors).render(canvasContext, lazy.frame, { width: 400 });
+    // @ts-expect-error Layout has no target bitmap to infer the size from.
+    createArrayRenderer(noColors).layout(lazy.frame);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svgRenderer.render(svg, lazy.frame, logicalSize);
+    svgRenderer.render(svg, lazy.frame);
+    // @ts-expect-error SVG drawing requires an SVG root.
+    svgRenderer.render(canvasContext, lazy.frame, logicalSize);
+}
 
 const resultColors: ArrayPaletteOverrides = { result: '#047857' };
 createSortRenderer({ theme: 'light', colors: resultColors });

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AlgiViz · Canvas and SVG array renderers</title>
+    <style>
+        body { margin: 0; background: #101827; color: #f1f5f9; font: 16px/1.5 system-ui; }
+        main { max-width: 860px; margin: auto; padding: 24px; }
+        a { color: #a5b4fc; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+        button, select { font: inherit; color: inherit; background: #1e293b; border: 1px solid #64748b; border-radius: 6px; padding: 6px 10px; }
+        :focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+        .stage > canvas, .stage > svg { display: block; width: 100%; height: auto; }
+        .stage > [hidden] { display: none; }
+        #frame { font-variant-numeric: tabular-nums; }
+        #error { color: #fca5a5; }
+    </style>
+</head>
+<body>
+<main>
+    <a href="./index.html">Sorting lab</a>
+    <h1>One array, two renderers</h1>
+    <p>Jump into the first swap, switch renderers, then use the timeline to seek backwards or forwards.</p>
+    <div class="controls">
+        <label>Renderer <select id="backend"><option>Canvas</option><option>SVG</option></select></label>
+        <button id="swap" type="button">During the first swap</button>
+    </div>
+    <div id="player">
+        <div class="stage">
+            <canvas width="720" height="360" role="img" aria-label="Bubble sort with Canvas"></canvas>
+            <svg viewBox="0 0 720 360" role="img" aria-label="Bubble sort with SVG" hidden></svg>
+        </div>
+    </div>
+    <p id="frame"></p>
+    <p>Both renderers use the same label function: “five” for 5, the default numeric label for 2, and an empty label for 4.</p>
+    <p id="error" role="alert"></p>
+</main>
+<script type="importmap">
+{
+    "imports": {
+        "@grundyjs/algiviz/array": "../dist/array/index.js",
+        "@grundyjs/algiviz/canvas": "../dist/canvas/index.js",
+        "@grundyjs/algiviz/svg": "../dist/svg/index.js",
+        "@grundyjs/algiviz/canvas/viewport": "../dist/canvas/viewport.js",
+        "@grundyjs/algiviz/player": "../dist/player/index.js"
+    }
+}
+</script>
+<script type="module" src="./array-renderers-demo.mjs"></script>
+</body>
+</html>

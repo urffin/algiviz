@@ -12,6 +12,7 @@ const expected = {
     scene: ['createSceneFrame', 'createSceneProjector', 'createSceneRenderer'],
     array: ['createArrayPlayer', 'createArrayTimeline', 'createArrayTrace', 'defineArrayAlgorithm'],
     canvas: ['arrayScene', 'createArrayRenderer', 'createSortRenderer'],
+    svg: ['createArrayRenderer'],
     player: ['Player'],
     'canvas/viewport': ['createCanvasViewport'],
     worker: ['createWorkerSourceFactory', 'WorkerSourceError'],

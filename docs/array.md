@@ -183,7 +183,7 @@ retain their original stage and do not imply universal speedups. This section
 covers the public `/canvas` entry under the same U3 policy as `/array`.
 
 `createArrayRenderer({ theme: "dark" | "light", colors?, itemLabel? })` returns a frozen
-object with `render(ctx, frame): void`. `createSortRenderer` is the identical
+object with `render(ctx, frame, size?: ArrayRenderSize): void`. `createSortRenderer` is the identical
 compatibility alias. A theme is required; missing or invalid themes throw
 `TypeError` at creation. Omitting `colors` or passing `colors: undefined` uses
 the theme defaults, including with `exactOptionalPropertyTypes`.
@@ -194,13 +194,86 @@ invariant of arbitrary handwritten snapshots. It retains at most two projected
 endpoints, so repeated drawing, reverse seeking and resizing need no reset.
 Mutating retained snapshots is unsupported.
 
+### Switching between Canvas and SVG
+
+**Unreleased.** Both `/canvas` and `/svg` export a `createArrayRenderer`
+factory with the same options. Create both renderers once. Pass `render`
+to a single `Player` and redraw its current frame on each switch. The
+[demo](../examples/array-renderers-demo.mjs) shows this with `stepHistory`,
+seeking and Canvas resizing.
+
+```js
+import { createArrayRenderer as forCanvas } from '@grundyjs/algiviz/canvas';
+import { createArrayRenderer as forSvg } from '@grundyjs/algiviz/svg';
+
+const options = {
+    theme: 'dark',
+    itemLabel: item => item.value === 5 ? 'five' : item.value === 4 ? '' : undefined
+};
+const canvasRenderer = forCanvas(options);
+const svgRenderer = forSvg(options);
+const size = { width: 720, height: 360 };
+
+function render(frame) {
+    if (canvas.hidden) svgRenderer.render(svg, frame, size);
+    else canvasRenderer.render(ctx, frame, size);
+}
+
+function switchRenderer(name) {
+    canvas.hidden = name !== 'Canvas';
+    svg.toggleAttribute('hidden', name !== 'SVG');
+    if (player.frame) render(player.frame);
+}
+```
+
+Use a dedicated `<svg>` root. Calling `render(svg, frame, size)` sets a
+zero-origin `viewBox` and replaces the root's children on every draw.
+The application controls CSS dimensions. Omitting `size` uses the width
+and height of the current `viewBox`. A zero width or height clears the SVG.
+
+Drawing needs an SVG DOM. Pass an explicit size if the DOM lacks
+`viewBox.baseVal`. SVG labels are inserted as plain text. A detached Canvas measures text
+widths and baselines. When a 2D context is unavailable, the SVG uses a
+central baseline without width fitting. Use CSS colors and preserve the
+layout aspect ratio on both surfaces.
+
+### Shared array layout
+
+Both renderers expose `layout(frame, size)`. It returns an `ArrayLayout`
+in logical coordinates or `null` for zero width or height. It requires both
+dimensions and works without a DOM.
+
+The layout includes the background, title, optional empty message, bars in
+paint order and statistics. Each bar has an ID, rectangle, fill and nullable
+`label` and `index`. The value moves with the bar while the index stays at
+the destination slot. Text coordinates use a middle baseline. Center bar
+labels and left-align the remaining text. Use `fontSize` and the optional
+`maxWidth` in the same logical units. Both `layout` and `render` evaluate
+`itemLabel` for visible cells on each call.
+
 ### Drawing and coordinates
 
-The renderer draws a full frame using `ctx.canvas.width` and `height` in bitmap
-pixels, temporarily setting an identity transform. The application owns the
-bitmap size, CSS size and `devicePixelRatio`; an existing DPR transform is not
-used for layout. Item labels are hidden below 24 bitmap pixels per cell. For
-recording, use a canvas with fixed export dimensions.
+Both `render(ctx, frame)` and `render(ctx, frame, undefined)` use
+`ctx.canvas.width` and `height` in bitmap pixels with a temporary identity transform.
+The application owns the bitmap size, CSS size and pixel density.
+For recording, use a canvas with fixed export dimensions.
+
+**Unreleased.** The optional third argument accepts an `ArrayRenderSize`
+with numeric `width` and `height`. All layout decisions use these logical
+dimensions. The renderer scales each axis independently to fill the bitmap,
+replacing any inherited transform for the duration of the draw. Match the
+aspect ratios to avoid stretching.
+
+```js
+const size = viewport.resize(width => width / 2);
+if (size) renderer.render(viewport.context, frame, { width: 720, height: 360 });
+```
+
+For layout in CSS pixels, pass the non-null result of
+[`viewport.resize`](canvas-viewport.md) directly as the third argument.
+Fractional dimensions are supported. Missing or nonnumeric dimensions throw
+`TypeError`. Negative or nonfinite dimensions and unrepresentable scale
+factors throw `RangeError`. A zero width or height skips drawing.
 
 Positions between slots use smoothstep `p * p * (3 - 2 * p)`, where `p` is frame
 progress. Negative values use magnitude for bar height and retain their sign in
@@ -208,7 +281,7 @@ labels; this is not a signed-axis plot. Events, counters, held status and sorted
 markers come from `current` and are not interpolated. Colors take precedence in
 this order: held, active, result, sorted, ordinary bar.
 
-Within `save`/`restore`, rendering sets an identity transform, `globalAlpha = 1`,
+Within `save`/`restore`, rendering sets the transform described above, `globalAlpha = 1`,
 `globalCompositeOperation = "source-over"`, `filter = "none"`, a transparent
 shadow color, and zero shadow blur/offsets. It also sets the fill/text styles it
 uses. Caller settings are restored even when drawing throws. This is not a
@@ -216,7 +289,7 @@ guarantee of independence from every possible Canvas setting: provide a context
 without a restricting clip. Rendering preserves an inherited clip; it does not
 call `reset()` to remove it.
 
-For a positive bitmap size, progress must be finite and in `[0, 1]`; otherwise
+For positive bitmap and layout dimensions, progress must be finite and in `[0, 1]`; otherwise
 `RangeError` is thrown before drawing or changing context settings. A zero-sized
 bitmap is a no-op, even for invalid progress. Canvas errors propagate, and
 restoring settings does not undo pixels already drawn by a failing Canvas call.
@@ -263,7 +336,7 @@ Look up labels by item ID to keep them attached to the same bar during a
 swap, including intermediate and replayed frames. On Restart, derive labels
 from the new session's initial items using the same rule. Labels follow the
 existing bar geometry and text width limit. Bars and their labels can overlap
-during an exchange. Under 24 bitmap pixels per cell, the renderer skips item
+during an exchange. Under 24 layout units per cell (bitmap pixels by default), the renderer skips item
 and index labels and does not call `itemLabel`.
 
 A non-function option other than `undefined` throws `TypeError` at creation.
