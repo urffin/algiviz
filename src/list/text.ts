@@ -1,14 +1,21 @@
-import { finite } from "./list-geometry.js";
-import type { Box } from "./list-geometry.js";
+import { finite } from "./geometry.js";
+import type { Box } from "./geometry.js";
+
+export type ListMeasure = (text: string, font: number) => {
+    width: number;
+    actualBoundingBoxLeft?: number;
+    actualBoundingBoxRight?: number;
+    actualBoundingBoxAscent?: number;
+    actualBoundingBoxDescent?: number;
+};
 
 interface Metrics { left: number; top: number; right: number; bottom: number; width: number; height: number }
 interface Line { text: string; font: number; color: string; metrics: Metrics }
 export interface TextItem { text: string; font: number; color: string; x: number; y: number; box: Box; alpha: number }
 export interface TextLabel { text: string; max: number; color: string }
 
-function measure(ctx: CanvasRenderingContext2D, text: string, font: number): Metrics {
-    ctx.font = `${font}px sans-serif`;
-    const metrics = ctx.measureText(text);
+function measure(measureText: ListMeasure, text: string, font: number): Metrics {
+    const metrics = measureText(text, font);
     if (!metrics || typeof metrics !== "object") throw new RangeError("Invalid list text metrics");
     const width: unknown = metrics.width;
     if (typeof width !== "number" || !Number.isFinite(width) || width < 0) throw new RangeError("Invalid list text advance");
@@ -24,7 +31,7 @@ function measure(ctx: CanvasRenderingContext2D, text: string, font: number): Met
 function overlaps(a: Box, b: Box, gap: number): boolean {
     return a.left < b.right + gap && a.right + gap > b.left && a.top < b.bottom + gap && a.bottom + gap > b.top;
 }
-export function listText(ctx: CanvasRenderingContext2D, obstacles: readonly Box[]) {
+export function listText(measureText: ListMeasure, obstacles: readonly Box[]) {
     const items: TextItem[] = [];
     function add(area: Box, body: Box, alpha: number, label: TextLabel, caption?: TextLabel): void {
         const width = area.right - area.left - 4, height = area.bottom - area.top - 4;
@@ -35,7 +42,7 @@ export function listText(ctx: CanvasRenderingContext2D, obstacles: readonly Box[
             if (!text.trim()) return [];
             const lines: Line[] = [];
             for (let font = label.max; font >= 8; font--) {
-                const metrics = measure(ctx, text, font);
+                const metrics = measure(measureText, text, font);
                 if (metrics.width <= width && metrics.height <= height) lines.push({ text, font, color: label.color, metrics });
             }
             return lines;

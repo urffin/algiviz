@@ -31,3 +31,41 @@ export function replaceFrame(svg: SVGSVGElement, layer: DocumentFragment, width:
     }
     svg.replaceChildren(layer);
 }
+
+export function createLabelMeasure() {
+    const contextFor = createTextContext("alphabetic");
+    return (doc: Document) => {
+        const context = contextFor(doc);
+        return (value: string, font: number) => {
+            if (!context) return { width: Array.from(value).length * font * 0.65 };
+            context.font = `${font}px sans-serif`;
+            return context.measureText(value);
+        };
+    };
+}
+
+export function createSvgLayer(doc: Document) {
+    const layer = doc.createDocumentFragment();
+    function add(tag: "rect" | "path" | "clipPath" | "text" | "g" | "circle",
+        attributes: Record<string, string | number>, parent: ParentNode = layer) {
+        const node = doc.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+        parent.append(node);
+        return node;
+    }
+    return { add, layer };
+}
+
+// Keep references stable across redraws and distinct across SVG roots.
+export function createClipId(prefix: string) {
+    let nextClip = 0;
+    const ids = new WeakMap<SVGSVGElement, string>();
+    return (svg: SVGSVGElement) => {
+        let id = ids.get(svg);
+        if (!id) {
+            do { id = `algiviz-${prefix}-${++nextClip}`; } while (svg.ownerDocument.getElementById?.(id));
+            ids.set(svg, id);
+        }
+        return id;
+    };
+}

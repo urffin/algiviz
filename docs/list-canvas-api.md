@@ -5,6 +5,38 @@
 **Available since 1.4.0.** The optional `/canvas/list` entry exports
 `createListRenderer` and five types.
 
+## Switching between Canvas and SVG (unreleased)
+
+The [linked list demo](../examples/list-player.html) uses one Player. Both factories
+accept the same options and return the same positions from `layout(list)`. Store those
+positions in the snapshots once. When switching, show the selected surface and
+call `draw` with `player.frame` and the same logical size, including during an edit.
+Here the demo wraps each list snapshot in `state.visual`.
+
+```js
+import { createListRenderer as createCanvasList } from "@grundyjs/algiviz/canvas/list";
+import { createListRenderer as createSvgList } from "@grundyjs/algiviz/svg/list";
+import { mapFrame } from "@grundyjs/algiviz/playback";
+
+const options = { theme: "dark", presentNode: ({ node }) => ({ label: String(node.value) }) };
+const canvasList = createCanvasList(options);
+const svgList = createSvgList(options);
+
+function draw(frame, backend, ctx, svg, size) {
+    const visual = mapFrame(frame, state => state.visual);
+    if (backend === "SVG") svgList.render(svg, visual, size);
+    else canvasList.render(ctx, visual, size);
+}
+```
+
+The SVG renderer owns the children and viewBox of the supplied SVG root.
+Each draw replaces the previous frame, including pointer clips and captions.
+A zero dimension clears the children. Importing, creating the renderer and
+running layout require no DOM. Rendering needs an SVG DOM. Without a Canvas
+2D context the renderer estimates text width, so some labels can fit at a
+different font size or be omitted. The Canvas context rules below apply only
+to `/canvas/list`.
+
 ## Public API and ownership
 
 ```ts
@@ -68,8 +100,8 @@ capture, callbacks, measurements, drawing and restoration, and clears in finally
 
 The entry requires DOM declarations because render names CanvasRenderingContext2D.
 Import/factory/layout do not access DOM/Worker globals or allocate external
-resources. /list remains ES2022-only and independent. The first host is HTML
-Canvas 2D, not OffscreenCanvas/SVG/retained DOM. This optional entry may load list
+resources. /list remains ES2022-only and independent. The target of `/canvas/list` is HTML
+Canvas 2D. This optional entry may load list
 validation/projection and generic scene matching, but not the list trace builder,
 Player, Worker or other stock backends. No existing entry loads it implicitly.
 

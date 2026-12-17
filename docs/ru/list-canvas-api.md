@@ -5,6 +5,39 @@
 **Доступно с 1.4.0.** Необязательная точка входа `/canvas/list` экспортирует
 `createListRenderer` и пять типов.
 
+## Переключение между Canvas и SVG (в разработке)
+
+В [демо связного списка](../../examples/list-player.html) используется один Player.
+Обе фабрики принимают одинаковые настройки и возвращают одинаковые позиции
+из `layout(list)`. Достаточно один раз записать их в снимки. При переключении
+покажите выбранную поверхность и вызовите `draw` с текущим `player.frame`
+и теми же логическими размерами. Это работает и в середине перехода.
+В демо снимок списка хранится в `state.visual`.
+
+```js
+import { createListRenderer as createCanvasList } from "@grundyjs/algiviz/canvas/list";
+import { createListRenderer as createSvgList } from "@grundyjs/algiviz/svg/list";
+import { mapFrame } from "@grundyjs/algiviz/playback";
+
+const options = { theme: "dark", presentNode: ({ node }) => ({ label: String(node.value) }) };
+const canvasList = createCanvasList(options);
+const svgList = createSvgList(options);
+
+function draw(frame, backend, ctx, svg, size) {
+    const visual = mapFrame(frame, state => state.visual);
+    if (backend === "SVG") svgList.render(svg, visual, size);
+    else canvasList.render(ctx, visual, size);
+}
+```
+
+SVG-рендерер управляет дочерними элементами и атрибутом `viewBox` переданного
+корневого SVG. Каждый кадр заменяет предыдущий вместе с подписями и областями
+отсечения стрелок. При нулевой ширине или высоте дочерние элементы удаляются.
+Импорт, создание рендерера и расчёт позиций работают без DOM. Для отрисовки
+нужен SVG DOM. Если Canvas 2D недоступен, рендерер оценивает ширину текста
+приблизительно. Размер шрифта и набор поместившихся подписей могут отличаться.
+Требования к контексту Canvas ниже относятся только к `/canvas/list`.
+
 ## Публичный API и владение
 
 ```ts
@@ -68,8 +101,8 @@ Busy охватывает захват, callbacks, измерения, рисо�
 
 Entry требует DOM declarations из-за CanvasRenderingContext2D в render. Импорт,
 фабрика и layout не обращаются к DOM/Worker globals и не создают внешние ресурсы.
-/list остаётся независимым ES2022-only. Первая среда — HTML Canvas 2D, не
-OffscreenCanvas/SVG/retained DOM. Renderer может загружать валидацию/проекцию
+/list остаётся независимым ES2022-only. Для `/canvas/list` нужен
+HTML Canvas 2D. Renderer может загружать валидацию/проекцию
 списка и generic scene matching, но не list trace builder, Player, Worker или
 другие штатные backend. Прежние entry не загружают его неявно.
 

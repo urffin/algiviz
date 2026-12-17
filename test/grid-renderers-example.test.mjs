@@ -12,27 +12,9 @@ import { createMazeRenderers } from '../examples/grid-renderers-views.mjs';
 import { timing } from '../examples/player-settings.mjs';
 import { recording } from './graph-canvas-context.mjs';
 import { dom } from './player-test-dom.mjs';
+import { svgRoot } from './svg-root.mjs';
 
-function svgRoot(createElement) {
-    class Element {
-        constructor(tag) { this.tag = tag; this.children = []; }
-        setAttribute(name, value) { this[name] = value; }
-        append(node) { this.children.push(node); }
-        replaceChildren(layer) { this.children = layer?.children ?? []; }
-        get nodes() { return this.children.flatMap(n => [n, ...n.nodes]); }
-    }
-    const root = new Element('svg');
-    root.ownerDocument = {
-        createElement, createDocumentFragment: () => new Element('fragment'),
-        createElementNS(ns, tag) {
-            assert.equal(ns, 'http://www.w3.org/2000/svg');
-            return new Element(tag);
-        }
-    };
-    return root;
-}
-
-test('Both SVG renderers work with a minimal SVG DOM and no Canvas', () => {
+test('Array and Grid SVG renderers work with a minimal SVG DOM and no Canvas', () => {
     const arrays = createSvgArray({ theme: 'dark', itemLabel: () => '<plain text>' });
     const grids = createSvgGrid({ theme: 'light', presentCell: ({ value }) => ({ label: String(value) }) });
     const array = createArrayTrace([1]).start();

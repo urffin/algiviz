@@ -1,4 +1,4 @@
-import type { ListObjects, ListNodeView, ListPointerView, ListPosition } from "../list/types.js";
+import type { ListObjects, ListNodeView, ListPointerView, ListPosition } from "./types.js";
 import type { SceneFrame } from "../scene/index.js";
 
 export interface Point { x: number; y: number }

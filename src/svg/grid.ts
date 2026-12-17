@@ -1,46 +1,24 @@
 import type { GridFrame } from "../grid/types.js";
 import { createGridRendererFor, type GridRendererOptions, type GridRenderSize } from "../grid/render.js";
-import { createTextContext, replaceFrame } from "./surface.js";
+import { createClipId, createLabelMeasure, createSvgLayer, replaceFrame } from "./surface.js";
 
 export type { GridPalette, GridCellPresentation, GridRendererOptions, GridRenderSize } from "../grid/render.js";
 export interface GridRenderer<Value = unknown> {
     render<Event>(svg: SVGSVGElement, frame: GridFrame<Value, Event>, size: GridRenderSize): void;
 }
 
-// Local fragment references must be unique even with several grids on one page.
-let nextClip = 0;
-const clipIds = new WeakMap<SVGSVGElement, string>();
-function clipId(svg: SVGSVGElement): string {
-    let id = clipIds.get(svg);
-    if (!id) {
-        do { id = `algiviz-grid-${++nextClip}`; } while (svg.ownerDocument.getElementById?.(id));
-        clipIds.set(svg, id);
-    }
-    return id;
-}
+const clipId = createClipId("grid");
 
 export function createGridRenderer<Value = unknown>(options: GridRendererOptions<Value>): GridRenderer<Value> {
-    const contextFor = createTextContext("alphabetic");
+    const measureFor = createLabelMeasure();
     return createGridRendererFor<Value, SVGSVGElement>(options, (svg, { width, height }, prepare) => {
         if (!width || !height) {
             svg.replaceChildren();
             return;
         }
         const { colors, geometry, fills, routes, measure } = prepare();
-        const doc = svg.ownerDocument, layer = doc.createDocumentFragment();
-        const context = contextFor(doc);
-        const { texts, holes } = measure((value, font) => {
-            if (!context) return { width: Array.from(value).length * font * 0.65 };
-            context.font = `${font}px sans-serif`;
-            return context.measureText(value);
-        });
-        function add(tag: "rect" | "path" | "clipPath" | "text" | "g",
-            attributes: Record<string, string | number>, parent: ParentNode = layer) {
-            const node = doc.createElementNS("http://www.w3.org/2000/svg", tag);
-            for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
-            parent.append(node);
-            return node;
-        }
+        const { add, layer } = createSvgLayer(svg.ownerDocument);
+        const { texts, holes } = measure(measureFor(svg.ownerDocument));
         add("rect", { width, height, fill: colors.background });
         if (geometry) {
             const { cells, side, border, halo, core } = geometry;

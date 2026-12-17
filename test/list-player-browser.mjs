@@ -34,6 +34,8 @@ for (const width of [960, 390]) {
     await loaded;
     const view = iframe.contentWindow, doc = iframe.contentDocument;
     const canvas = doc.querySelector('canvas'), mode = doc.querySelector('#mode');
+    const backend = doc.querySelector('#backend'), svg = doc.querySelector('.stage svg');
+    const labels = () => [...svg.querySelectorAll('text')].map(t => t.textContent);
     const status = () => doc.querySelector('#status').textContent;
     const phase = () => doc.querySelector('.algiviz-player')?.dataset.phase;
     const control = action => doc.querySelector('[data-action="' + action + '"]');
@@ -56,13 +58,67 @@ for (const width of [960, 390]) {
             ensure(canvas.width === Math.round(canvas.getBoundingClientRect().width * view.devicePixelRatio), 'Incorrect bitmap width');
             ensure(control('seek').hidden === (playback === 'generator'), 'Seek control visibility mismatch');
             click('play');
-            ensure(phase() === 'playing', 'Play did not start');
+            const controls = doc.querySelector('.algiviz-player');
+            select(backend, 'SVG');
+            ensure(phase() === 'playing' && doc.querySelector('.algiviz-player') === controls, 'Switch interrupted playback');
+            select(backend, 'Canvas');
             await raf();
             click('play');
             const paused = canvas.toDataURL(), message = status();
             await raf();
             await raf();
             ensure(phase() === 'paused' && canvas.toDataURL() === paused && status() === message, 'Pause did not freeze the frame');
+        });
+
+        await check(width + 'px · ' + playback + ' · SVG edits, switch and replay', async () => {
+            click('restart');
+            const controls = doc.querySelector('.algiviz-player');
+            select(backend, 'SVG');
+            ensure(view.getComputedStyle(svg).visibility === 'visible' && view.getComputedStyle(canvas).visibility === 'hidden',
+                'Wrong surface visible');
+            ensure(svg.querySelectorAll('circle').length === 3 && labels().includes('7'), 'Bad initial SVG');
+            if (width === 960) ensure(labels().includes('head') && labels().includes('null'), 'Missing pointer labels');
+            click('next');
+            ensure(svg.querySelectorAll('circle').length === 4 && labels().includes('5'), 'Insertion missing');
+            if (width === 960) ensure(labels().includes('inserted'), 'Missing insertion caption');
+            click('next');
+            ensure(!labels().includes('3') && !labels().includes('inserted'), 'Stale removed node');
+            select(backend, 'Canvas');
+            click('next');
+            select(backend, 'SVG');
+            ensure(status().startsWith('Reverse the links'), 'Reverse lost');
+            click('next');
+            const result = svg.innerHTML;
+            ensure(status() === resultMessage && svg.querySelector('path[stroke="#34d399"]'), 'Missing final pointers');
+            for (let i = 0; i < 3 && status() === resultMessage; i++) click('previous');
+            ensure(!svg.querySelector('[stroke="#34d399"]') && status().startsWith('Reverse'), 'Stale result in SVG');
+            click('next');
+            ensure(svg.innerHTML === result, 'SVG replay differs');
+            if (playback === 'history') {
+                for (const step of [0.5, 1.5, 2.5]) {
+                    select(control('seek'), timing.stepDurationMs * step, 'input');
+                    const mid = svg.innerHTML;
+                    ensure(svg.querySelector('path[opacity="0.5"]'), 'Missing halfway pointers at ' + step);
+                    select(backend, 'Canvas');
+                    const pixels = canvas.toDataURL();
+                    select(backend, 'SVG');
+                    ensure(svg.innerHTML === mid, 'Switch changed interpolated SVG');
+                    select(backend, 'Canvas');
+                    ensure(canvas.toDataURL() === pixels, 'Switch changed Canvas pixels');
+                    select(backend, 'SVG');
+                }
+            }
+            const before = svg.viewBox.baseVal.width;
+            iframe.width = String(width - 50);
+            for (let i = 0; i < 8 && svg.viewBox.baseVal.width === before; i++) await raf();
+            ensure(svg.viewBox.baseVal.width < before, 'SVG viewBox did not follow resize');
+            iframe.width = String(width);
+            for (let i = 0; i < 8 && svg.viewBox.baseVal.width !== before; i++) await raf();
+            ensure(svg.viewBox.baseVal.width === before, 'SVG width not restored');
+            click('restart');
+            ensure(status() === initialMessage && !labels().includes('5'), 'Restart did not clear edits');
+            select(backend, 'Canvas');
+            ensure(doc.querySelector('.algiviz-player') === controls, 'Switch replaced controls');
         });
 
         await check(width + 'px · ' + playback + ' · insert, remove, reverse and finish', () => {
@@ -96,7 +152,7 @@ for (const width of [960, 390]) {
         ensure(doc.querySelector('#error').textContent.includes('Choose a playback mode'), 'Missing invalid mode feedback');
 
         view.dispatchEvent(new view.PageTransitionEvent('pagehide', { persisted: true }));
-        ensure(!doc.querySelector('.algiviz-player') && canvas.parentElement.id === 'player', 'Pagehide left controls mounted');
+        ensure(!doc.querySelector('.algiviz-player') && canvas.parentElement.classList.contains('stage') && canvas.parentElement.parentElement.id === 'player', 'Pagehide left controls mounted');
         const bitmapWidth = canvas.width;
         canvas.style.width = '300px';
         await raf();
