@@ -16,6 +16,8 @@ use the same cell positions, colors, caption fitting, path transitions and
 cutouts around labels. For a grid of strings, create the two renderers once.
 
 ```js
+import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
+import { mapFrame } from '@grundyjs/algiviz/playback';
 import { createGridRenderer as forCanvas } from '@grundyjs/algiviz/canvas/grid';
 import { createGridRenderer as forSvg } from '@grundyjs/algiviz/svg/grid';
 
@@ -23,19 +25,27 @@ const options = {
     theme: 'dark',
     presentCell: ({ value }) => ({ label: value, color: value === '#' ? '#172132' : undefined })
 };
-const bitmap = forCanvas(options);
-const vector = forSvg(options);
+const view = createRendererSwitch({
+    canvas: { element: canvas, renderer: forCanvas(options) },
+    svg: { element: svg, renderer: forSvg(options) },
+    size(width, frame) {
+        const { rows, columns } = frame.current.grid;
+        return { width, height: Math.min(440, width * rows / columns) };
+    }
+});
 
-function draw(frame, size) {
-    if (backend.value === 'SVG') vector.render(svg, frame, size);
-    else bitmap.render(ctx, frame, size);
+function render(frame) {
+    view.render(mapFrame(frame, state => state.visual));
 }
+
+backend.addEventListener('change', () => view.setBackend(backend.value));
 ```
 
-On a switch, show the selected surface and redraw `player.frame` with the
-current logical size. The [BFS demo](../examples/grid-renderers-demo.mjs)
-uses `mapFrame` to project the grid from the search state. The same player
-keeps its timeline in history mode or its rewind buffer in generator mode.
+The [BFS demo](../examples/grid-renderers-demo.mjs) passes `render` to Player.
+The size callback receives the projected grid frame. The [switch](array.md#switching-between-canvas-and-svg)
+reuses it on resize or when the selector changes between `canvas` and `svg`.
+The queue, counters, history timeline and generator rewind buffer stay with
+the same Player. Call `view.dispose()` when removing the demo.
 
 Use a dedicated SVG root. Each draw updates the viewBox and replaces its
 children. A zero width or height clears the SVG. Imports and factory calls

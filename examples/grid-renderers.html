@@ -17,10 +17,10 @@
             border-radius: 7px; color: #f1f5f9; background: #1d2b40; cursor: pointer }
         button { color: #83e6cf }
         :focus-visible { outline: 2px solid #83e6cf; outline-offset: 3px }
-        .stage { position: relative; margin: 6px 0 }
+        .stage { position: relative; margin: 6px 0; container-type: inline-size }
         .stage canvas { display: block; width: 100% }
         .stage svg { position: absolute; inset: 0; width: 100%; height: 100% }
-        .stage [aria-hidden=true] { visibility: hidden }
+        @container (width < 32px) { .stage canvas, .stage svg { display: none } }
         .legend { font-size: 14px; gap: 8px 18px; margin: 12px 0 }
         .legend span::before { content: ''; display: inline-block; margin-right: 6px; width: 11px; height: 11px;
             border-radius: 3px; background: var(--swatch) }
@@ -42,7 +42,7 @@
     <div class="controls">
         <label>Maze<select id="preset"></select></label>
         <label>Playback<select id="mode"><option value="history">History</option><option value="generator">Generator</option></select></label>
-        <label>Renderer<select id="backend"><option>Canvas</option><option>SVG</option></select></label>
+        <label>Renderer<select id="backend"><option value="canvas">Canvas</option><option value="svg">SVG</option></select></label>
         <button id="fade">Show path transition</button>
     </div>
     <div id="player">
@@ -70,7 +70,7 @@
         "@grundyjs/algiviz/svg/grid": "../dist/svg/grid.js",
         "@grundyjs/algiviz/playback": "../dist/playback/index.js",
         "@grundyjs/algiviz/player": "../dist/player/index.js",
-        "@grundyjs/algiviz/canvas/viewport": "../dist/canvas/viewport.js"
+        "@grundyjs/algiviz/renderer": "../dist/renderer/index.js"
     }
 }
 </script>

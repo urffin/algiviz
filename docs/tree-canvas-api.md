@@ -14,9 +14,10 @@ Earlier reports retain their historical scope.
 The [insertion and rotation demo](../examples/tree-player.html) uses a single
 Player. Both factories share `layout(tree)`, logical dimensions, interpolation,
 slot and label placement, role colors and per-frame `doubleOutlineNodeIds`.
-Record the positions once. When switching, show the selected surface and
-redraw the current tree frame. If snapshots are wrapped in application state,
-project both endpoints with `mapFrame(player.frame, state => state.visual)`.
+Record positions once with `canvasTree.layout` or `svgTree.layout`. The
+[switch](array.md#switching-between-canvas-and-svg) retains the projected frame and
+its outline options across backend changes and resizes. Use `canvas` and `svg`
+as selector values. Call `view.dispose()` when removing the demo.
 
 Use the same `drawNode` and `drawEdge` for Canvas and SVG.
 See [portable drawing](graph-api.md#portable-drawing) for all six methods of `painter`.
@@ -34,6 +35,8 @@ replace its body and rings. The renderer still draws the primary label after
 the callback. The helper is valid only during the synchronous callback.
 
 ```js
+import { createRendererSwitch } from "@grundyjs/algiviz/renderer";
+import { mapFrame } from "@grundyjs/algiviz/playback";
 import { createTreeRenderer as createCanvasTree } from "@grundyjs/algiviz/canvas/tree";
 import { createTreeRenderer as createSvgTree } from "@grundyjs/algiviz/svg/tree";
 
@@ -56,11 +59,18 @@ const settings = {
 const canvasTree = createCanvasTree(settings);
 const svgTree = createSvgTree(settings);
 
-function draw(backend, ctx, svg, frame, size) {
-    const options = { doubleOutlineNodeIds: ["n1"] };
-    if (backend === "SVG") svgTree.render(svg, frame, size, options);
-    else canvasTree.render(ctx, frame, size, options);
+const outlines = { doubleOutlineNodeIds: ["n1"] };
+const view = createRendererSwitch({
+    canvas: { element: canvas, renderer: canvasTree },
+    svg: { element: svg, renderer: svgTree },
+    size: width => ({ width, height: Math.max(280, Math.min(440, width * .6)) })
+});
+
+function render(frame) {
+    view.render(mapFrame(frame, state => state.visual), outlines);
 }
+
+backend.addEventListener("change", () => view.setBackend(backend.value));
 ```
 
 The SVG renderer replaces the root's children and updates its viewBox. A zero

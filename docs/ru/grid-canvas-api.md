@@ -16,6 +16,8 @@
 вокруг текста. Для сетки со строковыми значениями создайте оба рендерера один раз.
 
 ```js
+import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
+import { mapFrame } from '@grundyjs/algiviz/playback';
 import { createGridRenderer as forCanvas } from '@grundyjs/algiviz/canvas/grid';
 import { createGridRenderer as forSvg } from '@grundyjs/algiviz/svg/grid';
 
@@ -23,19 +25,28 @@ const options = {
     theme: 'dark',
     presentCell: ({ value }) => ({ label: value, color: value === '#' ? '#172132' : undefined })
 };
-const bitmap = forCanvas(options);
-const vector = forSvg(options);
+const view = createRendererSwitch({
+    canvas: { element: canvas, renderer: forCanvas(options) },
+    svg: { element: svg, renderer: forSvg(options) },
+    size(width, frame) {
+        const { rows, columns } = frame.current.grid;
+        return { width, height: Math.min(440, width * rows / columns) };
+    }
+});
 
-function draw(frame, size) {
-    if (backend.value === 'SVG') vector.render(svg, frame, size);
-    else bitmap.render(ctx, frame, size);
+function render(frame) {
+    view.render(mapFrame(frame, state => state.visual));
 }
+
+backend.addEventListener('change', () => view.setBackend(backend.value));
 ```
 
-При переключении покажите выбранную поверхность и перерисуйте `player.frame`
-в текущих логических размерах. [Демо BFS](../../examples/grid-renderers-demo.mjs)
-выделяет сетку из состояния поиска через `mapFrame`. У того же плеера сохраняется
-шкала времени в режиме history или буфер перемотки в режиме generator.
+В [демо BFS](../../examples/grid-renderers-demo.mjs) функция `render` передаётся
+в Player. Функция `size` получает кадр сетки после `mapFrame`. При изменении
+размера или выборе `canvas` или `svg` [переключатель](array.md#переключение-canvas-и-svg)
+повторно рисует этот кадр. Очередь, счётчики, шкала времени в режиме history
+и буфер перемотки в режиме generator сохраняются. При закрытии демо вызовите
+`view.dispose()`.
 
 Выделите отдельный корневой элемент SVG. При каждом рисовании обновляется
 `viewBox` и заменяются дочерние элементы. При нулевой ширине или высоте SVG

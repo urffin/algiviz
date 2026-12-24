@@ -25,6 +25,13 @@ function select(id, value) {
     node.value = value;
     node.dispatchEvent(new win.Event('change', { bubbles: true }));
     check(!$('#error').textContent, $('#error').textContent);
+    if (id === 'backend') {
+        for (const element of [canvas, svg]) {
+            const hidden = element.localName !== value;
+            check(element.getAttribute('aria-hidden') === String(hidden) &&
+                win.getComputedStyle(element).visibility === (hidden ? 'hidden' : 'visible'), 'Wrong surface');
+        }
+    }
 }
 function click(action) {
     const node = control(action);
@@ -36,13 +43,13 @@ function roundTrip() {
     const info = () => [status(), $('#queue').textContent, $('#counters').textContent, control('seek').value,
         $('[data-role=stream]').textContent, player.dataset.phase].join('|');
     const initial = info();
-    select('backend', 'SVG');
+    select('backend', 'svg');
     check(info() === initial && $('.algiviz-player') === player, 'Switch changed playback');
     check(svg.querySelectorAll('rect[data-cell]').length === 35, 'Missing or stale cells');
     const size = svg.getBoundingClientRect();
     check(canvas.width === Math.round(size.width * win.devicePixelRatio) &&
         canvas.height === Math.round(size.height * win.devicePixelRatio), 'Wrong bitmap size');
-    select('backend', 'Canvas');
+    select('backend', 'canvas');
     check(bitmap === canvas.toDataURL() && info() === initial, 'Canvas or search state changed');
 }
 try {
@@ -50,29 +57,29 @@ try {
         select('mode', mode);
         check(status().startsWith('Step 0 '), 'Initial frame');
         click('play');
-        select('backend', 'SVG');
+        select('backend', 'svg');
         await frame();
         check($('.algiviz-player').dataset.phase === 'playing', 'Playback stopped');
         click('play');
-        select('backend', 'Canvas');
+        select('backend', 'canvas');
         click('restart');
         for (let i = 0; i < 4; i++) click('next');
         roundTrip();
-        select('backend', 'SVG');
+        select('backend', 'svg');
         check(svg.textContent.includes('d=1'), 'Distance labels');
         const fourth = svg.innerHTML;
         click('previous');
         check(status().startsWith('Step 3 '), 'Previous');
-        select('backend', 'Canvas');
+        select('backend', 'canvas');
         click('next');
         check(status().startsWith('Step 4 '), 'Next');
-        select('backend', 'SVG');
+        select('backend', 'svg');
         check(svg.innerHTML === fourth, 'Replay changed the fourth SVG frame');
-        select('backend', 'Canvas');
+        select('backend', 'canvas');
         if (mode === 'history') {
             $('#fade').click();
             roundTrip();
-            select('backend', 'SVG');
+            select('backend', 'svg');
             check(route()?.getAttribute('opacity') === '0.5', 'Halfway through transition');
             click('previous');
             check(!route(), 'Stale SVG path');
@@ -81,7 +88,7 @@ try {
             check(control('seek').hidden, 'Stream should not expose seeking');
             for (let i = 4; i < 67; i++) click('next');
             roundTrip();
-            select('backend', 'SVG');
+            select('backend', 'svg');
         }
         check(status().includes('10 moves') && route()?.getAttribute('opacity') === '1', 'Final path');
         check(route().getAttribute('d').split('L').length === 11, 'Path geometry');
@@ -91,14 +98,14 @@ try {
         await frame(); await frame(); await frame();
         check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'Mobile overflow');
         check(svg.viewBox.baseVal.width < 390 && route(), 'SVG resize');
-        select('backend', 'Canvas');
+        select('backend', 'canvas');
         roundTrip();
         if (mode === 'generator') {
             const final = svg.innerHTML;
             for (let i = 0; i < 31; i++) click('previous');
             check(status().startsWith('Step 36 ') && control('previous').disabled, 'Rewind boundary');
             roundTrip();
-            select('backend', 'SVG');
+            select('backend', 'svg');
             check(!route(), 'Route after rewind');
             for (let i = 0; i < 31; i++) click('next');
             check(route() && status().includes('10 moves'), 'Replay from buffer');
@@ -109,13 +116,13 @@ try {
             seek.dispatchEvent(new win.Event('input', { bubbles: true }));
             check(status().startsWith('Step 0 '), 'Seek to start');
         }
-        select('backend', 'Canvas');
+        select('backend', 'canvas');
         host.width = '694';
         await frame(); await frame(); await frame();
         log(mode + ' · PASS · playback, switching, rewind, 11 path cells, resize');
     }
     select('mode', 'history');
-    select('backend', 'SVG');
+    select('backend', 'svg');
     for (const preset of ['same', 'blocked']) {
         select('preset', preset);
         const seek = control('seek');
@@ -124,6 +131,33 @@ try {
         check(!route() && status().includes(preset === 'same' ? '0 moves' : 'No path'), preset);
     }
     log('PASS · zero moves and unreachable target');
+    select('preset', 'passages');
+    const stage = $('.stage');
+    const start = svg.innerHTML;
+    stage.style.width = '24px';
+    await frame(); await frame(); await frame();
+    check(!canvas.getClientRects().length && !svg.getClientRects().length, 'Too narrow to draw');
+    click('next');
+    stage.style.width = '';
+    await frame(); await frame(); await frame();
+    check(svg.innerHTML !== start && status().startsWith('Step 1 '), 'Hidden step lost');
+    select('backend', 'canvas');
+    roundTrip();
+    log('PASS · restore latest frame after a narrow resize');
+    select('backend', 'svg');
+    win.dispatchEvent(new win.PageTransitionEvent('pagehide', { persisted: true }));
+    check(!$('.algiviz-player'), 'Player not disposed');
+    const before = svg.innerHTML;
+    host.width = '390';
+    await frame(); await frame(); await frame();
+    check(svg.innerHTML === before, 'Disposed switch redrew');
+    win.dispatchEvent(new win.PageTransitionEvent('pageshow', { persisted: true }));
+    await frame(); await frame(); await frame();
+    check(status().startsWith('Step 0 ') && svg.viewBox.baseVal.width < 390 &&
+        svg.getAttribute('aria-hidden') === 'false', 'SVG restoration');
+    select('backend', 'canvas');
+    roundTrip();
+    log('PASS · disposal and restoration with SVG selected');
 } catch (error) { log('FAIL · ' + error.stack); }
 </script>
 </html>

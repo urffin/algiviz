@@ -2,7 +2,7 @@ import { Player } from '@grundyjs/algiviz/player';
 import { mapFrame } from '@grundyjs/algiviz/playback';
 import { createTreeRenderer as createSvgTree } from '@grundyjs/algiviz/svg/tree';
 import { createTreeRenderer as createCanvasTree } from '@grundyjs/algiviz/canvas/tree';
-import { createCanvasViewport } from '@grundyjs/algiviz/canvas/viewport';
+import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
 import { prepareTreeSession, treeRewindCapacity } from './tree-player-session.mjs';
 import { drawMarkedEdge } from './edge-marker.mjs';
 
@@ -23,29 +23,19 @@ export function mountTreePlayerDemo() {
     };
     const outlines = { doubleOutlineNodeIds: ['n1'] };
     const canvasTree = createCanvasTree(settings), svgTree = createSvgTree(settings);
-    let player, viewport, mode = 'generator', restoreRequest = 0;
+    let player, view, mode = 'generator', restoreRequest = 0;
     const showError = error => { document.querySelector('#error').textContent = error instanceof Error ? error.message : String(error); };
-    function redraw() {
-        if (player?.frame) draw(player.frame);
-    }
-    function switchRenderer() {
-        canvas.setAttribute('aria-hidden', String(backend.value !== 'Canvas'));
-        svg.setAttribute('aria-hidden', String(backend.value !== 'SVG'));
-        redraw();
-    }
-    function mountViewport() {
-        viewport = createCanvasViewport(canvas, { onResize: redraw });
-        switchRenderer();
-    }
-    function draw(frame) {
-        const size = viewport.resize(width => Math.max(280, Math.min(440, width * .6)));
-        if (!size) return;
-        const visual = mapFrame(frame, state => state.visual);
-        if (backend.value === 'SVG') svgTree.render(svg, visual, size, outlines);
-        else canvasTree.render(viewport.context, visual, size, outlines);
+    function mount() {
+        view = createRendererSwitch({
+            canvas: { element: canvas, renderer: canvasTree },
+            svg: { element: svg, renderer: svgTree },
+            initial: backend.value,
+            size: width => ({ width, height: Math.max(280, Math.min(440, width * .6)) })
+        });
+        load();
     }
     function render(frame) {
-        draw(frame);
+        view.render(mapFrame(frame, state => state.visual), outlines);
         const text = `Step ${frame.stepIndex}: ${frame.current.message}`;
         if (status.textContent !== text) status.textContent = text;
     }
@@ -61,12 +51,12 @@ export function mountTreePlayerDemo() {
         player.setSpeed(speed); player.start();
     }
     modeInput.innerHTML = `<option value="generator">Generator · last ${treeRewindCapacity} steps</option><option value="history">Full history · seeking</option>`;
-    backend.onchange = switchRenderer;
+    backend.onchange = () => view.setBackend(backend.value);
     modeInput.onchange = () => { try { load(modeInput.value); } catch (error) { modeInput.value = mode; showError(error); } };
-    window.addEventListener('pagehide', () => { cancelAnimationFrame(restoreRequest); player.dispose(); viewport.dispose(); player = undefined; });
+    window.addEventListener('pagehide', () => { cancelAnimationFrame(restoreRequest); player.dispose(); view.dispose(); player = undefined; });
     window.addEventListener('pageshow', event => {
-        if (event.persisted) { mountViewport(); load(); }
+        if (event.persisted) mount();
         cancelAnimationFrame(restoreRequest); restoreRequest = requestAnimationFrame(() => { modeInput.value = mode; });
     });
-    mountViewport(); load();
+    mount();
 }

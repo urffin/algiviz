@@ -5,7 +5,6 @@
 *{box-sizing:border-box}body{margin:0;background:#101827;color:#f1f5f9;font:16px/1.5 system-ui}
 main{max-width:1000px;margin:auto;padding:24px}a{color:#c4b5fd}p{color:#cbd5e1}
 .stage{position:relative}.stage canvas{display:block;width:100%}.stage svg{position:absolute;inset:0;width:100%;height:100%}
-.stage [aria-hidden=true]{visibility:hidden}
 .controls{display:flex;flex-wrap:wrap;gap:12px 24px;margin:18px 0}label{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 select{font:inherit;color:inherit;background:#1e293b;border:1px solid #64748b;border-radius:6px;padding:8px;min-height:44px}
 :focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}#status{min-height:4.5em;overflow-wrap:anywhere}#error{color:#fca5a5}
@@ -16,7 +15,7 @@ select{font:inherit;color:inherit;background:#1e293b;border:1px solid #64748b;bo
 then make one right rotation at 3. The final root is 2, with 1 on the left and 3 on the right.</p>
 <p><a href="./tree.html">Detailed tree traversal: custom objects, pointer, Canvas and SVG</a></p>
 <div class="controls">
-<label>Renderer<select id="backend"><option>Canvas</option><option>SVG</option></select></label>
+<label>Renderer<select id="backend"><option value="canvas">Canvas</option><option value="svg">SVG</option></select></label>
 <label>Playback mode<select id="mode"></select></label>
 </div>
 <div id="player">
@@ -36,5 +35,5 @@ The in-order sequence remains 1 → 2 → 3 across the rotation. A different ins
 <p>This repository page uses the local build. /tree and /canvas/tree are also published in npm 1.2.0.
 The algorithm belongs to the example; the library supplies immutable tree steps, layout, drawing and Player controls.</p>
 <p><a href="../docs/tree-api.md">Tree API</a> · <a href="../docs/tree-canvas-api.md">Tree Canvas and SVG</a></p>
-</main><script type="importmap">{"imports":{"@grundyjs/algiviz/svg/tree":"../dist/svg/tree.js","@grundyjs/algiviz/playback":"../dist/playback/index.js","@grundyjs/algiviz/tree":"../dist/tree/index.js","@grundyjs/algiviz/canvas/tree":"../dist/canvas/tree.js","@grundyjs/algiviz/player":"../dist/player/index.js","@grundyjs/algiviz/canvas/viewport":"../dist/canvas/viewport.js"}}</script>
+</main><script type="importmap">{"imports":{"@grundyjs/algiviz/svg/tree":"../dist/svg/tree.js","@grundyjs/algiviz/playback":"../dist/playback/index.js","@grundyjs/algiviz/tree":"../dist/tree/index.js","@grundyjs/algiviz/canvas/tree":"../dist/canvas/tree.js","@grundyjs/algiviz/player":"../dist/player/index.js","@grundyjs/algiviz/renderer":"../dist/renderer/index.js"}}</script>
 <script type="module" src="./tree-player-demo.mjs"></script></body></html>

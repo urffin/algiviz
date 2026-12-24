@@ -14,10 +14,11 @@ headless /tree остаётся отдельным. В npm 1.1.0 обоих entr
 В [демо вставки и поворота](../../examples/tree-player.html) используется один
 Player. У обеих фабрик одинаковы `layout(tree)`, логические размеры, расчёт
 переходов, размещение подписей и пустых слотов, цвета ролей и параметр кадра
-`doubleOutlineNodeIds`. Запишите позиции в снимки один раз. При переключении
-покажите выбранную поверхность и перерисуйте текущий кадр дерева. Если дерево
-хранится внутри состояния приложения, как в демо, получите оба снимка через
-`mapFrame(player.frame, state => state.visual)`.
+`doubleOutlineNodeIds`. Запишите позиции один раз через `canvasTree.layout` или
+`svgTree.layout`. При смене рендерера и изменении размера
+[переключатель](array.md#переключение-canvas-и-svg) сохраняет кадр дерева
+и параметры двойных контуров. Используйте значения `canvas` и `svg` в списке
+выбора. При закрытии демо вызовите `view.dispose()`.
 
 Передайте одни и те же `drawNode` и `drawEdge` в Canvas и SVG.
 Все шесть методов `painter` описаны в [общем интерфейсе рисования](graph-api.md#общий-интерфейс-рисования).
@@ -36,6 +37,8 @@ Canvas сохранён устаревший псевдоним `ctx`. В `drawN
 после колбэка. Вызывать помощник можно только во время синхронного колбэка.
 
 ```js
+import { createRendererSwitch } from "@grundyjs/algiviz/renderer";
+import { mapFrame } from "@grundyjs/algiviz/playback";
 import { createTreeRenderer as createCanvasTree } from "@grundyjs/algiviz/canvas/tree";
 import { createTreeRenderer as createSvgTree } from "@grundyjs/algiviz/svg/tree";
 
@@ -58,11 +61,18 @@ const settings = {
 const canvasTree = createCanvasTree(settings);
 const svgTree = createSvgTree(settings);
 
-function draw(backend, ctx, svg, frame, size) {
-    const options = { doubleOutlineNodeIds: ["n1"] };
-    if (backend === "SVG") svgTree.render(svg, frame, size, options);
-    else canvasTree.render(ctx, frame, size, options);
+const outlines = { doubleOutlineNodeIds: ["n1"] };
+const view = createRendererSwitch({
+    canvas: { element: canvas, renderer: canvasTree },
+    svg: { element: svg, renderer: svgTree },
+    size: width => ({ width, height: Math.max(280, Math.min(440, width * .6)) })
+});
+
+function render(frame) {
+    view.render(mapFrame(frame, state => state.visual), outlines);
 }
+
+backend.addEventListener("change", () => view.setBackend(backend.value));
 ```
 
 SVG-рендерер заменяет дочерние элементы корневого SVG и обновляет `viewBox`.
