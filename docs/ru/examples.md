@@ -1,6 +1,6 @@
 # Каталог примеров
 
-[README](../../ru/README.md) · [English](../examples.md)
+[README](../../ru/README.md) · [English](../examples.md) · [Рендереры Canvas и SVG](renderers.md)
 
 ## Примеры в браузере
 

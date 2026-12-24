@@ -1,6 +1,6 @@
 # Grid Canvas API: /canvas/grid
 
-[Русский](ru/grid-canvas-api.md) · [Grid API](grid-api.md) · [Tree Canvas](tree-canvas-api.md) · [Viewport](canvas-viewport.md) · [Compatibility](api-compatibility.md)
+[Русский](ru/grid-canvas-api.md) · [Grid API](grid-api.md) · [Tree Canvas](tree-canvas-api.md) · [Viewport](canvas-viewport.md) · [Compatibility](api-compatibility.md) · [Canvas and SVG renderers](renderers.md)
 
 **API since 1.3.0; unchanged in 1.3.1.** Independent /canvas/grid exports createGridRenderer and
 the five types below. Headless /grid remains a separate DOM-free entry.

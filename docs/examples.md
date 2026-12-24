@@ -1,6 +1,6 @@
 # Example catalog
 
-[README](../README.md) · [Русский](ru/examples.md)
+[README](../README.md) · [Русский](ru/examples.md) · [Canvas and SVG renderers](renderers.md)
 
 ## Browser examples
 

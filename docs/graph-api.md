@@ -1,6 +1,6 @@
 # Graph API for /graph, /canvas/graph and /svg/graph
 
-[Русский](ru/graph-api.md) · [Architecture sketch](graph-contract.md) · [Scene](scene.md) · [Compatibility](api-compatibility.md)
+[Русский](ru/graph-api.md) · [Architecture sketch](graph-contract.md) · [Scene](scene.md) · [Compatibility](api-compatibility.md) · [Canvas and SVG renderers](renderers.md)
 
 The graph modules were introduced in [1.1.0](release-1.1.md) with vertex
 captions, atomic patches and auto/hidden placement. Version 1.5.0 adds

@@ -1,6 +1,6 @@
 # Операции массива и Canvas
 
-[README](../../ru/README.md) · [English](../array.md)
+[README](../../ru/README.md) · [English](../array.md) · [Рендереры Canvas и SVG](renderers.md)
 
 **Текущий справочник:** [релизный статус](current-api.md) · [политика U3](api-compatibility.md). Датированные проверки ниже относятся только к указанным этапам.
 

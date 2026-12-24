@@ -1,6 +1,6 @@
 # List Canvas API: /canvas/list
 
-[Русский](ru/list-canvas-api.md) · [Headless list](list-api.md) · [Tree Canvas](tree-canvas-api.md) · [Viewport](canvas-viewport.md) · [Contract check](checks/list-canvas-contract-2026-11-20.json)
+[Русский](ru/list-canvas-api.md) · [Headless list](list-api.md) · [Tree Canvas](tree-canvas-api.md) · [Viewport](canvas-viewport.md) · [Contract check](checks/list-canvas-contract-2026-11-20.json) · [Canvas and SVG renderers](renderers.md)
 
 **Available since 1.4.0.** The optional `/canvas/list` entry exports
 `createListRenderer` and five types.

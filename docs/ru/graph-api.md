@@ -1,6 +1,6 @@
 # API графа в /graph, /canvas/graph и /svg/graph
 
-[English](../graph-api.md) · [Архитектурный эскиз](graph-contract.md) · [Сцены](scene.md) · [Совместимость](api-compatibility.md)
+[English](../graph-api.md) · [Архитектурный эскиз](graph-contract.md) · [Сцены](scene.md) · [Совместимость](api-compatibility.md) · [Рендереры Canvas и SVG](renderers.md)
 
 Модули графа появились в [1.1.0](release-1.1.md) с подписями вершин,
 атомарными обновлениями и режимами размещения auto/hidden. С 1.5.0 по тем же

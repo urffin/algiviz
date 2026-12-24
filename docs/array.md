@@ -1,6 +1,6 @@
 # Array operations and Canvas
 
-[README](../README.md) · [Русский](ru/array.md)
+[README](../README.md) · [Русский](ru/array.md) · [Canvas and SVG renderers](renderers.md)
 
 **Current reference:** [release status](current-api.md) · [U3 policy](api-compatibility.md). Dated checks below apply only to their recorded stages.
 

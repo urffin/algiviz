@@ -1,6 +1,6 @@
 # Tree Canvas API: /canvas/tree
 
-[Русский](ru/tree-canvas-api.md) · [Tree API](tree-api.md) · [Graph Canvas](graph-api.md) · [Viewport](canvas-viewport.md) · [Contract check](checks/tree-canvas-contract-2026-11-18.json)
+[Русский](ru/tree-canvas-api.md) · [Tree API](tree-api.md) · [Graph Canvas](graph-api.md) · [Viewport](canvas-viewport.md) · [Contract check](checks/tree-canvas-contract-2026-11-18.json) · [Canvas and SVG renderers](renderers.md)
 
 **Released in 1.2.0, 2026-11-19**, commit 8e1f50b. Independent /canvas/tree
 exported createTreeRenderer and four types in that release. Calls require DOM types and a Canvas
