@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.14.0
+
+- Add optional `onNodeGeometry` to Tree and Graph in Canvas and SVG. Each successful draw reports visible nodes in paint order, with logical centers, radii and transition progress expressed as `presence`.
+- Allow TypeScript projects to use `Renderer`, the geometry types and `hitTestNode` from `/renderer` with ES2022 alone or with WebWorker. Browser projects keep their native Canvas and SVG types.
+- Add `hitTestNode(frame, point)` to `/renderer`. It returns the topmost matching node, including the outer boundary of a double outline, or `undefined` on a miss.
+- Export `NodeGeometry` and `NodeGeometryFrame` from `/renderer`, `/tree` and `/graph`, plus `TreeNodeGeometry` from `/tree` and `GraphNodeGeometry` from `/graph`.
+- Demonstrate prefix tooltips and vertex selection during playback in the Trie and edge contraction examples.
+
+[Renderer guide](https://github.com/urffin/algiviz/blob/v1.14.0/docs/renderers.md) ·
+[Release notes](https://github.com/urffin/algiviz/blob/v1.14.0/docs/release-1.14.md).
+
 ## 1.13.0
 
 - Add SVG renderers for arrays (`/svg`), grids, lists, trees and graphs (`/svg/grid`, `/svg/list`, `/svg/tree`, `/svg/graph`). Each pair shares geometry and frame data with Canvas.

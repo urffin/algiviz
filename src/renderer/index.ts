@@ -2,8 +2,12 @@ import { createCanvasViewport } from "../canvas/viewport.js";
 import type { NodeGeometry, NodeGeometryFrame, Renderer, RenderSize } from "./types.js";
 
 export type { Renderer, RenderSize, NodeGeometry, NodeGeometryFrame } from "./types.js";
-export type CanvasRenderer<F, Options = never> = Renderer<CanvasRenderingContext2D, F, Options>;
-export type SvgRenderer<F, Options = never> = Renderer<SVGSVGElement, F, Options>;
+// Resolve native targets against the consumer's libraries without adding DOM globals.
+type BrowserType<K extends string> =
+    typeof globalThis extends Record<K, { readonly prototype: infer T }> ? T : never;
+
+export type CanvasRenderer<F, Options = never> = Renderer<BrowserType<"CanvasRenderingContext2D">, F, Options>;
+export type SvgRenderer<F, Options = never> = Renderer<BrowserType<"SVGSVGElement">, F, Options>;
 export type Backend = "canvas" | "svg";
 
 /** Find the topmost visible node at a logical point, including its outer outline. */
@@ -22,8 +26,8 @@ export function hitTestNode<View>(
 }
 
 export interface RendererSwitchOptions<F, Options = never> {
-    readonly canvas: { readonly element: HTMLCanvasElement; readonly renderer: CanvasRenderer<F, Options> };
-    readonly svg: { readonly element: SVGSVGElement; readonly renderer: SvgRenderer<F, Options> };
+    readonly canvas: { readonly element: BrowserType<"HTMLCanvasElement">; readonly renderer: CanvasRenderer<F, Options> };
+    readonly svg: { readonly element: BrowserType<"SVGSVGElement">; readonly renderer: SvgRenderer<F, Options> };
     readonly initial?: Backend | undefined;
     /** A fixed logical box, or a box computed from the available CSS width and current frame. */
     readonly size: RenderSize | ((width: number, frame: F) => RenderSize);

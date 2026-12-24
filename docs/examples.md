@@ -299,7 +299,7 @@ Switch between Canvas and SVG during the edit to inspect the same frame.
 Step backward or restart in either Player mode. Enable **Show B joining first**
 to introduce B in a separate edit. The generator retains all four steps
 (five with entry enabled). In Full history, pin B during its fade and drag
-the slider. Its [tooltip](graph-api.md#node-geometry-repository-build) follows B
+the slider. Its [tooltip](graph-api.md#node-geometry) follows B
 until it disappears. Rewind to select it again.
 
 ## Kruskal’s minimum spanning tree

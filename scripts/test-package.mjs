@@ -63,6 +63,7 @@ try {
     await copyFile(join(root, "test/package-consumer.ts"), join(workspace, "consumer.ts"));
     await copyFile(join(root, "test/package-player.ts"), join(workspace, "player.ts"));
     await copyFile(join(root, "test/package-renderer.ts"), join(workspace, "renderer.ts"));
+    await copyFile(join(root, "test/package-renderer-no-dom.ts"), join(workspace, "renderer-no-dom.ts"));
     await copyFile(join(root, "test/package-viewport.ts"), join(workspace, "viewport.ts"));
     await copyFile(join(root, "test/package-worker.ts"), join(workspace, "worker.ts"));
     await copyFile(join(root, "test/package-worker-runtime.ts"), join(workspace, "worker-runtime.ts"));
@@ -77,7 +78,7 @@ try {
         const headlessConfig = join(workspace, `tsconfig.headless.${resolution}.json`);
         await writeFile(headlessConfig, JSON.stringify({
             compilerOptions: { ...compilerOptions, lib: ["ES2022"], noEmit: true },
-            files: ["headless.ts", "graph.ts", "tree.ts", "grid.ts", "list.ts"]
+            files: ["headless.ts", "graph.ts", "tree.ts", "grid.ts", "list.ts", "renderer-no-dom.ts"]
         }));
         execFileSync(process.execPath, [compiler, "-p", headlessConfig], { stdio: "inherit" });
         const excludedConfig = join(workspace, `tsconfig.canvas-tree-no-dom.${resolution}.json`);
@@ -130,7 +131,8 @@ try {
         execFileSync(process.execPath, [join(workspace, outDir, "worker.js")], { cwd: workspace, stdio: "inherit" });
         const workerConfig = join(workspace, `tsconfig.worker.${resolution}.json`);
         await writeFile(workerConfig, JSON.stringify({
-            compilerOptions: { ...compilerOptions, lib: ["ES2022", "WebWorker"], noEmit: true }, files: ["worker-runtime.ts"]
+            compilerOptions: { ...compilerOptions, lib: ["ES2022", "WebWorker"], noEmit: true },
+            files: ["worker-runtime.ts", "renderer-no-dom.ts"]
         }));
         execFileSync(process.execPath, [compiler, "-p", workerConfig], { stdio: "inherit" });
         console.log(`TypeScript ${compilerVersion} / ${resolution}: headless, DOM and runtime consumer passed`);
@@ -140,11 +142,12 @@ try {
         .replace("../examples/minimal.mjs", "./minimal.mjs");
     await writeFile(join(workspace, "minimal.test.mjs"), minimalTest);
     execFileSync(process.execPath, ["--test", join(workspace, "minimal.test.mjs")], { cwd: workspace, stdio: "inherit" });
-    for (const name of ["viewport-fixture.mjs", "renderer-switch.test.mjs", "grid-canvas-fixtures.mjs",
+    for (const name of ["viewport-fixture.mjs", "renderer-switch.test.mjs", "renderer-hit-test.test.mjs", "grid-canvas-fixtures.mjs",
         "tree-canvas-fixtures.mjs", "graph-canvas-context.mjs", "svg-root.mjs"])
         await copyFile(join(root, "test", name), join(workspace, name));
     await copyFile(join(root, "test/canvas-viewport.test.mjs"), join(workspace, "viewport.test.mjs"));
-    execFileSync(process.execPath, ["--test", join(workspace, "viewport.test.mjs"), join(workspace, "renderer-switch.test.mjs")], { cwd: workspace, stdio: "inherit" });
+    execFileSync(process.execPath, ["--test", join(workspace, "viewport.test.mjs"), join(workspace, "renderer-switch.test.mjs"),
+        join(workspace, "renderer-hit-test.test.mjs")], { cwd: workspace, stdio: "inherit" });
     await copyFile(join(root, "test/playback-reentrancy.test.mjs"), join(workspace, "playback-reentrancy.test.mjs"));
     execFileSync(process.execPath, ["--unhandled-rejections=strict", "--test", join(workspace, "playback-reentrancy.test.mjs")], { cwd: workspace, stdio: "inherit" });
     await copyFile(join(root, "test/async-source.test.mjs"), join(workspace, "async-source.test.mjs"));

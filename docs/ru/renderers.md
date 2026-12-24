@@ -2,7 +2,7 @@
 
 [English](../renderers.md) · [Примеры](examples.md) · [Размеры Canvas](canvas-viewport.md)
 
-**С версии 1.13.0.** Для примеров установите `npm install @grundyjs/algiviz@1.13.0`. Для запуска демо из репозитория выполните `npm run build` и откройте корень проекта через локальный HTTP-сервер.
+Для примеров установите `npm install @grundyjs/algiviz@1.14.0`. Для запуска демо из репозитория выполните `npm run build` и откройте корень проекта через локальный HTTP-сервер.
 
 ## Как выбрать рендерер
 
@@ -35,9 +35,29 @@ function bindArray<Target>(renderer: Renderer<Target, ArrayFrame>, target: Targe
 
 - `CanvasRenderer<F, Options>` принимает `CanvasRenderingContext2D`. При прямом вызове задайте размеры буфера Canvas самостоятельно или используйте [createCanvasViewport](canvas-viewport.md).
 - `SvgRenderer<F, Options>` принимает отдельный `SVGSVGElement`. Рендерер заменяет его дочерние элементы и обновляет `viewBox`. Для отрисовки нужен SVG DOM. Без метрик текста Canvas 2D могут отличаться размер и размещение подписей.
-- Импортировать фабрику и создать рендерер можно без DOM. Для TypeScript точка входа `/renderer` требует деклараций DOM даже при импорте одних типов.
+- Импортировать фабрику и создать рендерер можно без DOM. Точки входа Canvas и SVG используют декларации DOM.
 
 Передавайте обеим фабрикам одной пары одинаковые тему, цвета и колбэки. Для переносимости указывайте размер явно. Array также поддерживает прежний вызов Canvas с двумя аргументами и может взять размер SVG из viewBox. Tree принимает дополнительные параметры кадра.
+
+## Использование /renderer без DOM
+
+С версии 1.14.0 для `Renderer`, типов геометрии и `hitTestNode` достаточно
+`"lib": ["ES2022"]`. Подходит и `"lib": ["ES2022", "WebWorker"]`. Например,
+по логическим координатам можно найти префикс в сохранённом снимке.
+
+```ts
+import { hitTestNode, type NodeGeometryFrame } from '@grundyjs/algiviz/renderer';
+
+type View = { node: { data?: { prefix: string } | undefined } };
+export function prefixAt(frame: NodeGeometryFrame<View>, x: number, y: number) {
+    return hitTestNode(frame, { x, y })?.view.node.data?.prefix;
+}
+```
+
+В браузерном проекте TypeScript сохраняет типы `CanvasRenderingContext2D`,
+`HTMLCanvasElement` и `SVGSVGElement`. Если в проекте нет декларации конструктора,
+тип соответствующего объекта становится `never`. Для переключателя по-прежнему
+нужны браузер и обе поверхности.
 
 ## Один Player для Canvas и SVG
 
@@ -174,9 +194,9 @@ const bitmap = canvasGraph(options);
 const vector = svgGraph(options);
 ```
 
-## Поиск узла Tree и Graph по точке (сборка из репозитория)
+## Поиск узла Tree и Graph по точке
 
-В сборке из репозитория доступны `onNodeGeometry` и `hitTestNode`. В npm 1.13.0 их ещё нет.
+**С версии 1.14.0.** Используйте `onNodeGeometry` и `hitTestNode` с Canvas и SVG.
 Передайте обеим фабрикам один колбэк и заменяйте сохранённый снимок при каждой отрисовке.
 
 ```js

@@ -9,12 +9,13 @@ exported createTreeRenderer and four types in that release. Calls require DOM ty
 [T1 correction](checks/tree-t1-fix-2026-11-19.json) · [Native acceptance](checks/tree-t1-native-2026-11-19.json).
 Earlier reports retain their historical scope.
 
-## Node geometry (repository build)
+## Node geometry
 
 In the [Trie demo](../examples/trie.html), pin the node for `car`, then step
 through the insertion of `cape`. The [browser checks](../test/trie-browser.html)
 exercise rewinding and switching in both playback modes.
-Both Tree factories accept the same optional callback. This API is not in npm 1.13.0.
+Since 1.14.0 both Tree factories accept the same optional callback.
+Use [`hitTestNode`](renderers.md#hit-testing-tree-and-graph-nodes) to pick a node in the resulting frame.
 
 ```ts
 import { createTreeRenderer } from '@grundyjs/algiviz/canvas/tree';

@@ -326,12 +326,12 @@ Projection never reads progress, viewport dimensions, DPR or mutable DOM. Use
 `createSceneProjector(state => graphScene(state, { namespace: "main" }))` for
 existing bounded endpoint caching; change projector when its captured policy changes.
 
-## Node geometry (repository build)
+## Node geometry
 
 In the [edge contraction demo](../examples/graph-contraction.html), enable
 **Show B joining first**. Pin B and switch between Canvas and SVG as it enters
-or leaves. Both factories accept the same optional callback in the repository
-build. This API is not in npm 1.13.0.
+or leaves. Since 1.14.0 both factories accept the same optional callback.
+Use [`hitTestNode`](renderers.md#hit-testing-tree-and-graph-nodes) to pick a vertex in the resulting frame.
 
 ```ts
 import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';

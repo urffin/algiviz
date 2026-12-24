@@ -2,7 +2,7 @@
 
 [Русский](ru/renderers.md) · [Examples](examples.md) · [Canvas viewport](canvas-viewport.md)
 
-**Since 1.13.0.** Use `npm install @grundyjs/algiviz@1.13.0` for the examples. To run the repository demos, run `npm run build` in the checkout and serve its root over HTTP.
+Use `npm install @grundyjs/algiviz@1.14.0` for the examples. To run the repository demos, run `npm run build` in the checkout and serve its root over HTTP.
 
 ## Choose a renderer
 
@@ -35,9 +35,29 @@ Pass `bindArray(canvasArray(options), ctx)` or `bindArray(svgArray(options), svg
 
 - `CanvasRenderer<F, Options>` takes a `CanvasRenderingContext2D`. For direct rendering, size the bitmap yourself or use [createCanvasViewport](canvas-viewport.md).
 - `SvgRenderer<F, Options>` takes a dedicated `SVGSVGElement`. The renderer replaces its children and updates its `viewBox`. Drawing needs an SVG DOM. Without Canvas 2D text metrics, text fitting and placement can differ.
-- The factories can be imported and created without a DOM. TypeScript consumers of `/renderer` need DOM declarations, even for a type-only import.
+- You can import the factories and create a renderer without a DOM. The Canvas and SVG entry points use DOM declarations.
 
 Pass the same theme, colors and presentation callbacks to both factories in a pair. Supply an explicit size for portability. Array also accepts the original two-argument Canvas call and can read the SVG size from its viewBox. Tree accepts extra options per frame.
+
+## Using /renderer without a DOM
+
+Since 1.14.0, `Renderer`, the geometry types and `hitTestNode` work with
+`"lib": ["ES2022"]` or `"lib": ["ES2022", "WebWorker"]`. For example, look up
+a prefix in a saved frame using logical coordinates.
+
+```ts
+import { hitTestNode, type NodeGeometryFrame } from '@grundyjs/algiviz/renderer';
+
+type View = { node: { data?: { prefix: string } | undefined } };
+export function prefixAt(frame: NodeGeometryFrame<View>, x: number, y: number) {
+    return hitTestNode(frame, { x, y })?.view.node.data?.prefix;
+}
+```
+
+In a browser project, TypeScript resolves the native targets to
+`CanvasRenderingContext2D`, `HTMLCanvasElement` and `SVGSVGElement`.
+When a constructor is absent from the project's declarations, its target
+type resolves to `never`. The switch still requires a browser and both surfaces.
 
 ## One Player with two targets
 
@@ -174,9 +194,9 @@ const bitmap = canvasGraph(options);
 const vector = svgGraph(options);
 ```
 
-## Hit testing Tree and Graph nodes (repository build)
+## Hit testing Tree and Graph nodes
 
-The repository build adds `onNodeGeometry` and `hitTestNode`. They are not in npm 1.13.0.
+**Since 1.14.0.** Use `onNodeGeometry` and `hitTestNode` with either Canvas or SVG.
 Pass the same callback to both renderer factories and replace the saved snapshot on each draw.
 
 ```js

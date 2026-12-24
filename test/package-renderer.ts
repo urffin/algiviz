@@ -1,5 +1,6 @@
 import {
-    createRendererSwitch, hitTestNode, type Renderer, type CanvasRenderer, type SvgRenderer, type RenderSize, type Backend,
+    createRendererSwitch, hitTestNode, type Renderer, type RendererSwitchOptions,
+    type CanvasRenderer, type SvgRenderer, type RenderSize, type Backend,
     type NodeGeometryFrame, type NodeGeometry
 } from '@grundyjs/algiviz/renderer';
 import type { ArrayFrame } from '@grundyjs/algiviz/array';
@@ -19,6 +20,23 @@ import { createListRenderer as svgList } from '@grundyjs/algiviz/svg/list';
 import { createGraphRenderer as canvasGraph, type GraphEdgeDrawer, type GraphEdgeDrawContext,
     type GraphRendererOptions } from '@grundyjs/algiviz/canvas/graph';
 import { createGraphRenderer as svgGraph } from '@grundyjs/algiviz/svg/graph';
+
+export function checkNativeTargets(config: RendererSwitchOptions<number>) {
+    const canvas: HTMLCanvasElement = config.canvas.element;
+    const svg: SVGSVGElement = config.svg.element;
+    const bitmap: CanvasRenderer<number> = { render(ctx) {
+        ctx.fillRect(0, 0, 1, 1);
+        // @ts-expect-error The native context is not an SVG element.
+        ctx.setAttribute('width', '1');
+    } };
+    const vector: SvgRenderer<number> = { render(root) {
+        root.setAttribute('viewBox', '0 0 1 1');
+        // @ts-expect-error The SVG root is not a Canvas context.
+        root.fillRect(0, 0, 1, 1);
+    } };
+    bitmap.render(canvas.getContext('2d')!, 0, { width: 1, height: 1 });
+    vector.render(svg, 0, { width: 1, height: 1 });
+}
 
 export function checkTreeGeometry(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, frame: TreeFrame<number>) {
     function inspect(snapshot: NodeGeometryFrame<TreeNodeView<number>>) {
