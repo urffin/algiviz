@@ -49,6 +49,14 @@ for (const width of [960, 390]) {
         input.value = String(value);
         input.dispatchEvent(new view.Event(event, { bubbles: true }));
     }
+    function change(value) {
+        select(backend, value);
+        const vector = value === 'svg';
+        ensure(view.getComputedStyle(svg).visibility === (vector ? 'visible' : 'hidden') &&
+            view.getComputedStyle(canvas).visibility === (vector ? 'hidden' : 'visible') &&
+            svg.getAttribute('aria-hidden') === String(!vector) && canvas.getAttribute('aria-hidden') === String(vector),
+            'Wrong surface visible or accessible after selecting ' + value);
+    }
     await raf();
     for (const playback of ['generator', 'history']) {
         await check(width + 'px · ' + playback + ' · Play, Pause and viewport', async () => {
@@ -59,9 +67,9 @@ for (const width of [960, 390]) {
             ensure(control('seek').hidden === (playback === 'generator'), 'Seek control visibility mismatch');
             click('play');
             const controls = doc.querySelector('.algiviz-player');
-            select(backend, 'SVG');
+            change('svg');
             ensure(phase() === 'playing' && doc.querySelector('.algiviz-player') === controls, 'Switch interrupted playback');
-            select(backend, 'Canvas');
+            change('canvas');
             await raf();
             click('play');
             const paused = canvas.toDataURL(), message = status();
@@ -73,9 +81,7 @@ for (const width of [960, 390]) {
         await check(width + 'px · ' + playback + ' · SVG edits, switch and replay', async () => {
             click('restart');
             const controls = doc.querySelector('.algiviz-player');
-            select(backend, 'SVG');
-            ensure(view.getComputedStyle(svg).visibility === 'visible' && view.getComputedStyle(canvas).visibility === 'hidden',
-                'Wrong surface visible');
+            change('svg');
             ensure(svg.querySelectorAll('circle').length === 3 && labels().includes('7'), 'Bad initial SVG');
             if (width === 960) ensure(labels().includes('head') && labels().includes('null'), 'Missing pointer labels');
             click('next');
@@ -83,9 +89,9 @@ for (const width of [960, 390]) {
             if (width === 960) ensure(labels().includes('inserted'), 'Missing insertion caption');
             click('next');
             ensure(!labels().includes('3') && !labels().includes('inserted'), 'Stale removed node');
-            select(backend, 'Canvas');
+            change('canvas');
             click('next');
-            select(backend, 'SVG');
+            change('svg');
             ensure(status().startsWith('Reverse the links'), 'Reverse lost');
             click('next');
             const result = svg.innerHTML;
@@ -99,13 +105,13 @@ for (const width of [960, 390]) {
                     select(control('seek'), timing.stepDurationMs * step, 'input');
                     const mid = svg.innerHTML;
                     ensure(svg.querySelector('path[opacity="0.5"]'), 'Missing halfway pointers at ' + step);
-                    select(backend, 'Canvas');
+                    change('canvas');
                     const pixels = canvas.toDataURL();
-                    select(backend, 'SVG');
+                    change('svg');
                     ensure(svg.innerHTML === mid, 'Switch changed interpolated SVG');
-                    select(backend, 'Canvas');
+                    change('canvas');
                     ensure(canvas.toDataURL() === pixels, 'Switch changed Canvas pixels');
-                    select(backend, 'SVG');
+                    change('svg');
                 }
             }
             const before = svg.viewBox.baseVal.width;
@@ -117,7 +123,7 @@ for (const width of [960, 390]) {
             ensure(svg.viewBox.baseVal.width === before, 'SVG width not restored');
             click('restart');
             ensure(status() === initialMessage && !labels().includes('5'), 'Restart did not clear edits');
-            select(backend, 'Canvas');
+            change('canvas');
             ensure(doc.querySelector('.algiviz-player') === controls, 'Switch replaced controls');
         });
 
@@ -151,6 +157,7 @@ for (const width of [960, 390]) {
         ensure(mode.value === 'history' && status() === resultMessage && green(canvas) > 200, 'Invalid mode replaced the current player');
         ensure(doc.querySelector('#error').textContent.includes('Choose a playback mode'), 'Missing invalid mode feedback');
 
+        change('svg');
         view.dispatchEvent(new view.PageTransitionEvent('pagehide', { persisted: true }));
         ensure(!doc.querySelector('.algiviz-player') && canvas.parentElement.classList.contains('stage') && canvas.parentElement.parentElement.id === 'player', 'Pagehide left controls mounted');
         const bitmapWidth = canvas.width;
@@ -161,6 +168,9 @@ for (const width of [960, 390]) {
         canvas.style.width = '';
         view.dispatchEvent(new view.PageTransitionEvent('pageshow', { persisted: true }));
         await raf();
+        ensure(svg.getAttribute('aria-hidden') === 'false' && labels().includes('3') && !labels().includes('5'),
+            'Restored page did not redraw the initial SVG');
+        change('canvas');
         ensure(status() === initialMessage && mode.value === 'history' && control('speed').value === '2', 'Restored page lost the mode, speed or first snapshot');
     });
     view.dispatchEvent(new view.PageTransitionEvent('pagehide'));

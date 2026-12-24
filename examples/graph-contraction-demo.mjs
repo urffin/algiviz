@@ -2,7 +2,7 @@ import { drawMarkedEdge } from './edge-marker.mjs';
 import { mapFrame } from '@grundyjs/algiviz/playback';
 import { createGraphRenderer as createSvgGraph } from '@grundyjs/algiviz/svg/graph';
 import { createGraphRenderer as createCanvasGraph } from '@grundyjs/algiviz/canvas/graph';
-import { createCanvasViewport } from '@grundyjs/algiviz/canvas/viewport';
+import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
 import { Player } from '@grundyjs/algiviz/player';
 import { prepareContractionSession } from './graph-contraction.mjs';
 
@@ -26,30 +26,15 @@ const settings = {
     drawEdge: drawMarkedEdge,
 };
 const canvasGraph = createCanvasGraph(settings), svgGraph = createSvgGraph(settings);
-let player, viewport;
+let player, view;
 let mode = 'generator', speed = 1;
 
 function showError(error) {
     errorOutput.textContent = error instanceof Error ? error.message : String(error);
 }
 
-function draw(frame) {
-    const size = viewport.resize(width => Math.max(230, Math.min(420, width * .54)));
-    if (!size) return;
-    const visual = mapFrame(frame, state => state.visual);
-    if (backend.value === 'SVG') svgGraph.render(svg, visual, size);
-    else canvasGraph.render(viewport.context, visual, size);
-}
-function redraw() {
-    if (player?.frame) draw(player.frame);
-}
-function switchRenderer() {
-    canvas.setAttribute('aria-hidden', String(backend.value !== 'Canvas'));
-    svg.setAttribute('aria-hidden', String(backend.value !== 'SVG'));
-    redraw();
-}
 function render(frame) {
-    draw(frame);
+    view.render(mapFrame(frame, state => state.visual));
     const { current } = frame;
     if (status.textContent !== current.message) status.textContent = current.message;
 }
@@ -70,12 +55,16 @@ function load(nextMode) {
 }
 
 function mount() {
-    viewport = createCanvasViewport(canvas, { onResize: redraw });
-    switchRenderer();
+    view = createRendererSwitch({
+        canvas: { element: canvas, renderer: canvasGraph },
+        svg: { element: svg, renderer: svgGraph },
+        initial: backend.value,
+        size: width => ({ width, height: Math.max(230, Math.min(420, width * .54)) })
+    });
     load(mode);
 }
 
-backend.addEventListener('change', switchRenderer);
+backend.addEventListener('change', () => view.setBackend(backend.value));
 modeInput.addEventListener('change', () => {
     try { load(modeInput.value); }
     catch (error) { modeInput.value = mode; showError(error); }
@@ -84,8 +73,7 @@ window.addEventListener('pagehide', () => {
     if (!player) return;
     speed = player.status.speed;
     player.dispose();
-    viewport.dispose();
-    viewport = undefined;
+    view.dispose();
     player = undefined;
 });
 window.addEventListener('pageshow', event => {

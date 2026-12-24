@@ -17,7 +17,6 @@ select { min-width: 0; min-height: 44px; padding: 8px; color: inherit; backgroun
 .stage { position: relative; }
 .stage canvas { display: block; width: 100%; }
 .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage [aria-hidden=true] { visibility: hidden; }
 #status { min-height: 3em; color: #f1f5f9; }
 #error { color: #fca5a5; }
 @media (max-width: 640px) { main { padding: 16px; } }
@@ -29,7 +28,7 @@ select { min-width: 0; min-height: 44px; padding: 8px; color: inherit; backgroun
 <h1>Edge contraction</h1>
 <p>Contract <strong>AB</strong> into A. Vertex B and edge AB disappear. The two other edges incident to B reconnect to A.</p>
 <div class="controls">
-<label>Renderer<select id="backend"><option>Canvas</option><option>SVG</option></select></label>
+<label>Renderer<select id="backend"><option value="canvas">Canvas</option><option value="svg">SVG</option></select></label>
 <label>Playback mode
     <select id="mode">
         <option value="generator">Generator · bounded rewind</option>
@@ -57,7 +56,7 @@ select { min-width: 0; min-height: 44px; padding: 8px; color: inherit; backgroun
         "@grundyjs/algiviz/svg/graph": "../dist/svg/graph.js",
         "@grundyjs/algiviz/graph": "../dist/graph/index.js",
         "@grundyjs/algiviz/canvas/graph": "../dist/canvas/graph.js",
-        "@grundyjs/algiviz/canvas/viewport": "../dist/canvas/viewport.js",
+        "@grundyjs/algiviz/renderer": "../dist/renderer/index.js",
         "@grundyjs/algiviz/player": "../dist/player/index.js"
     }
 }

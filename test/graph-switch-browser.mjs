@@ -39,35 +39,46 @@ export async function checkContraction(check) {
             const change = value => {
                 const state = find('#status').textContent, phase = player.dataset.phase;
                 select('#backend', value);
+                const vector = value === 'svg';
                 if (find('.algiviz-player') !== player || player.dataset.phase !== phase || find('#status').textContent !== state ||
-                    view.getComputedStyle(svg).visibility !== (value === 'SVG' ? 'visible' : 'hidden') || find('#error').textContent) {
+                    view.getComputedStyle(svg).visibility !== (vector ? 'visible' : 'hidden') ||
+                    view.getComputedStyle(canvas).visibility !== (vector ? 'hidden' : 'visible') ||
+                    svg.getAttribute('aria-hidden') !== String(!vector) || canvas.getAttribute('aria-hidden') !== String(vector) ||
+                    find('#error').textContent) {
                     throw Error(label + 'unexpected player state or surface on switch');
                 }
             };
             click('play');
-            change('SVG');
+            change('svg');
             await tick();
-            change('Canvas');
+            change('canvas');
             click('play');
             check(player.dataset.phase === 'paused', label + 'switch while playing and pause');
             click('restart');
             click('next');
             const selected = canvas.toDataURL();
-            change('SVG');
+            change('svg');
             const selection = svg.innerHTML;
             check(svg.querySelector('[data-node="A"] circle[stroke]') && svg.querySelectorAll('[stroke-dasharray]').length === 2 &&
                 svg.querySelectorAll('text').length === 8, label + 'ring, dashed edges and labels');
             check(svg.querySelector('[data-edge="AB"] > title')?.textContent === 'Active edge AB', label + 'painter.raw tooltip');
             check(svg.querySelectorAll('[data-edge="AB"] polygon').length === 1, label + 'painter.polygon marks AB');
+            const before = svg.viewBox.baseVal.width;
+            iframe.width = String(width - 150);
+            for (let i = 0; i < 8 && svg.viewBox.baseVal.width === before; i++) await tick();
+            check(svg.viewBox.baseVal.width < before && svg.querySelector('[data-edge="AB"] polygon'), label + 'resize selected edge');
+            iframe.width = String(width);
+            for (let i = 0; i < 8 && svg.viewBox.baseVal.width !== before; i++) await tick();
+            check(svg.innerHTML === selection, label + 'resize restores selected SVG');
             click('next');
             check(!svg.querySelector('polygon'), label + 'removed marker');
             const edited = svg.innerHTML;
             check(!svg.querySelector('[data-node="B"], [data-edge="AB"]') && svg.querySelectorAll('[data-edge]').length === 3,
                 label + 'removed B and AB');
-            change('Canvas');
+            change('canvas');
             click('previous');
             check(canvas.toDataURL() === selected, label + 'rewind restores selected bitmap');
-            change('SVG');
+            change('svg');
             check(svg.innerHTML === selection, label + 'rewind restores exact SVG');
             click('next');
             check(svg.innerHTML === edited, label + 'replay restores both redirected routes');
@@ -82,22 +93,32 @@ export async function checkContraction(check) {
                 check(svg.querySelectorAll('[data-edge][opacity="0.5"]').length === 5 &&
                     svg.querySelector('[data-edge="AB"][opacity="0.5"] polygon') &&
                     svg.querySelector('[data-node="B"][opacity="0.5"]'), label + 'mid-contraction fade');
-                change('Canvas');
+                change('canvas');
                 const pixels = canvas.toDataURL();
                 seek(0);
-                change('SVG');
+                change('svg');
                 seek(1.5);
                 check(svg.innerHTML === half, label + 'seek restores intermediate SVG');
-                change('Canvas');
+                change('canvas');
                 check(canvas.toDataURL() === pixels, label + 'seek restores intermediate bitmap');
             }
-            change('Canvas');
+            change('canvas');
             click('restart');
-            change('SVG');
+            change('svg');
             check(svg.querySelectorAll('[data-node]').length === 4 && find('#status').textContent.startsWith('Start'),
                 label + 'restart');
-            change('Canvas');
+            change('canvas');
         }
     }
+    select('#backend', 'svg');
+    click('next');
+    view.dispatchEvent(new view.PageTransitionEvent('pagehide', { persisted: true }));
+    check(!find('.algiviz-player'), 'contraction / dispose on pagehide');
+    view.dispatchEvent(new view.PageTransitionEvent('pageshow', { persisted: true }));
+    await tick();
+    check(find('#mode').value === 'history' && find('#status').textContent.startsWith('Start') &&
+        svg.getAttribute('aria-hidden') === 'false' && !svg.querySelector('polygon'), 'contraction / restore initial SVG');
+    select('#backend', 'canvas');
+    check(canvas.getAttribute('aria-hidden') === 'false', 'contraction / switch after restore');
     iframe.remove();
 }

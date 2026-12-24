@@ -330,9 +330,12 @@ existing bounded endpoint caching; change projector when its captured policy cha
 
 Available in the repository build. Both renderers use the same positions, cubic curves, arrows,
 node captions and edge label placement, including callouts. In the
-[edge contraction example](../examples/graph-contraction-demo.mjs), switching redraws
-the current `player.frame` without replacing the Player. Pass the same frame and logical size
-to `canvas.render(ctx, frame, size)` or `svg.render(root, frame, size)`.
+[edge contraction example](../examples/graph-contraction-demo.mjs), `createRendererSwitch` from
+`/renderer` keeps the last frame passed to `view.render(mapFrame(frame, state => state.visual))`.
+Calling `view.setBackend("svg")` or `view.setBackend("canvas")` preserves the contraction
+progress and the Player instance. The switch recalculates the size for the active
+renderer when the available width changes. Call `view.dispose()` alongside `player.dispose()`
+when leaving the page.
 The SVG renderer replaces the children of an SVG root and sets its viewBox. It uses
 Canvas text metrics when available and estimates glyph bounds otherwise. In an SVG DOM
 without Canvas, label placement can therefore differ.

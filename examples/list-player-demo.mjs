@@ -2,7 +2,7 @@ import { Player } from '@grundyjs/algiviz/player';
 import { mapFrame } from '@grundyjs/algiviz/playback';
 import { createListRenderer as createSvgList } from '@grundyjs/algiviz/svg/list';
 import { createListRenderer as createCanvasList } from '@grundyjs/algiviz/canvas/list';
-import { createCanvasViewport } from '@grundyjs/algiviz/canvas/viewport';
+import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
 import { prepareListSession, listRewindCapacity } from './list-player-algorithm.mjs';
 
 const host = document.querySelector('#player');
@@ -18,33 +18,15 @@ const settings = {
     presentNode: ({ node }) => ({ label: String(node.value) }),
 };
 const canvasList = createCanvasList(settings), svgList = createSvgList(settings);
-let player, viewport;
+let player, view;
 let mode = 'generator', speed = 1;
 
 function showError(error) {
     errorOutput.textContent = error instanceof Error ? error.message : String(error);
 }
 
-function draw(frame) {
-    const size = viewport.resize(width => Math.max(180, Math.min(340, width * 0.44)));
-    if (!size) return;
-    const visual = mapFrame(frame, state => state.visual);
-    if (backend.value === 'SVG') svgList.render(svg, visual, size);
-    else canvasList.render(viewport.context, visual, size);
-}
-
-function redraw() {
-    if (player?.frame) draw(player.frame);
-}
-
-function switchRenderer() {
-    canvas.setAttribute('aria-hidden', String(backend.value !== 'Canvas'));
-    svg.setAttribute('aria-hidden', String(backend.value !== 'SVG'));
-    redraw();
-}
-
 function render(frame) {
-    draw(frame);
+    view.render(mapFrame(frame, state => state.visual));
     if (status.textContent !== frame.current.message) status.textContent = frame.current.message;
 }
 
@@ -67,12 +49,16 @@ function load(nextMode) {
 }
 
 function mount() {
-    viewport = createCanvasViewport(canvas, { onResize: redraw });
-    switchRenderer();
+    view = createRendererSwitch({
+        canvas: { element: canvas, renderer: canvasList },
+        svg: { element: svg, renderer: svgList },
+        initial: backend.value,
+        size: width => ({ width, height: Math.max(180, Math.min(340, width * 0.44)) })
+    });
     load(mode);
 }
 
-backend.addEventListener('change', switchRenderer);
+backend.addEventListener('change', () => view.setBackend(backend.value));
 modeInput.addEventListener('change', () => {
     try { load(modeInput.value); }
     catch (error) { modeInput.value = mode; showError(error); }
@@ -81,7 +67,7 @@ window.addEventListener('pagehide', () => {
     if (!player) return;
     speed = player.status.speed;
     player.dispose();
-    viewport.dispose();
+    view.dispose();
     player = undefined;
 });
 window.addEventListener('pageshow', event => {

@@ -17,7 +17,6 @@ select { min-height: 44px; padding: 8px; font: inherit; color: inherit; backgrou
 .stage { position: relative; }
 .stage canvas { display: block; width: 100%; }
 .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage [aria-hidden=true] { visibility: hidden; }
 #status { min-height: 3em; color: #f1f5f9; }
 #error { color: #fca5a5; }
 @media (max-width: 640px) { main { padding: 16px; } }
@@ -29,7 +28,7 @@ select { min-height: 44px; padding: 8px; font: inherit; color: inherit; backgrou
 <h1>Linked list · insert, remove, reverse</h1>
 <p>Start with 7 → 3 → 9. Insert 5 after 7, remove 3, then reverse the remaining list.</p>
 <div class="controls">
-<label>Renderer<select id="backend"><option>Canvas</option><option>SVG</option></select></label>
+<label>Renderer<select id="backend"><option value="canvas">Canvas</option><option value="svg">SVG</option></select></label>
 <label>Playback mode
     <select id="mode">
         <option value="generator">Generator · bounded rewind</option>
@@ -59,7 +58,7 @@ select { min-height: 44px; padding: 8px; font: inherit; color: inherit; backgrou
     "@grundyjs/algiviz/playback": "../dist/playback/index.js",
     "@grundyjs/algiviz/canvas/list": "../dist/canvas/list.js",
     "@grundyjs/algiviz/player": "../dist/player/index.js",
-    "@grundyjs/algiviz/canvas/viewport": "../dist/canvas/viewport.js"
+    "@grundyjs/algiviz/renderer": "../dist/renderer/index.js"
   }
 }
 </script>

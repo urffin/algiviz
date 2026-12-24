@@ -39,7 +39,7 @@ included in the npm archive.
 | [Grid BFS shortest path](https://github.com/urffin/algiviz/blob/master/examples/grid-player.html) | Shortest path between obstacles with /grid, stock Canvas and Player; distances, green result, history and generator |
 | [Tree traversal](https://github.com/urffin/algiviz/blob/master/examples/tree.html) | Custom nodes, edges and pointer with Canvas and retained SVG backends |
 | [Tree insertion and rotation](https://github.com/urffin/algiviz/blob/master/examples/tree-player.html) | Insert 1 into 3 ← 2, rotate right once, preserve in-order, replay the green tree with stock Canvas and Player |
-| [Linked list edits](https://github.com/urffin/algiviz/blob/master/examples/list-player.html) | Insert 5 after 7, remove 3 and reverse the chain with the list Canvas renderer and Player (1.4.0+) |
+| [Linked list edits](https://github.com/urffin/algiviz/blob/master/examples/list-player.html) | Insert 5 after 7, remove 3 and reverse the chain in one Player with Canvas and SVG |
 | [Boids flock](https://github.com/urffin/algiviz/blob/master/examples/boids.html) | Seeded simulation, five obstacle layouts and one-bird inspection with neighbors and steering vectors |
 | [Falling sand](https://github.com/urffin/algiviz/blob/master/examples/sand.html) | Synchronous cellular updates, a gated funnel, editable obstacles and exact one-grain inspection |
 
@@ -93,8 +93,9 @@ the old and new pointer targets between snapshots. The final green chain is
 
 Use Previous and Next in either mode. The generator window holds up to eight
 steps, including the current one. Full history also has a seek slider. Restart
-recreates the original chain. The example uses the local
-[/list](list-api.md) and [/canvas/list](list-canvas-api.md) modules.
+recreates the original chain. The example uses [/list](list-api.md) and
+[createRendererSwitch](list-canvas-api.md) to switch between Canvas and SVG
+without interrupting a pointer transition.
 
 The browser check runs the example at 960 and 390 px in both modes. It exercises
 the controls, final result pixels, viewport sizing and page cleanup.
@@ -289,8 +290,9 @@ The example contracts edge `AB` into vertex `A` using one
 and preserves both edge IDs. The undirected edges `AC` and `BC` now run in
 parallel. The final state marks `A`, `BC`, and `BD` in green.
 
-The [Canvas renderer](graph-dynamic-canvas.md) enables `topologyTransitions`
+Both [graph renderers](graph-api.md) use [`topologyTransitions`](graph-dynamic-canvas.md)
 to fade the removed vertex and edge and crossfade the old and new routes.
+Switch between Canvas and SVG during the edit to inspect the same frame.
 Step backward or restart in either Player mode. The generator keeps a
 four-step rewind window, and the full-history slider lets you inspect the
 transition between the two snapshots.

@@ -39,7 +39,7 @@
 | [BFS на сетке](https://github.com/urffin/algiviz/blob/master/examples/grid-player.html) | Кратчайший путь между препятствиями: /grid, штатный Canvas и Player; расстояния, зелёный итог, история и генератор |
 | [Обход дерева](https://github.com/urffin/algiviz/blob/master/examples/tree.html) | Собственные узлы, рёбра и указатель с Canvas и SVG с сохранением элементов |
 | [Вставка и поворот дерева](https://github.com/urffin/algiviz/blob/master/examples/tree-player.html) | Вставка 1 в 3 ← 2, один правый поворот, сохранение in-order, зелёный итог, штатный Canvas и Player |
-| [Операции со связным списком](https://github.com/urffin/algiviz/blob/master/examples/list-player.html) | Вставка 5 после 7, удаление 3 и разворот цепочки со штатным Canvas и Player (с версии 1.4.0) |
+| [Операции со связным списком](https://github.com/urffin/algiviz/blob/master/examples/list-player.html) | Вставка 5 после 7, удаление 3 и разворот цепочки в одном Player с Canvas и SVG |
 | [Стая Boids](https://github.com/urffin/algiviz/blob/master/examples/boids.html) | Воспроизводимая симуляция, пять окружений и разбор одной птицы с соседями и управляющими векторами |
 | [Падающий песок](https://github.com/urffin/algiviz/blob/master/examples/sand.html) | Синхронная клеточная модель, воронка с затвором, редактор препятствий и разбор одной песчинки |
 
@@ -90,8 +90,9 @@ Previous восстанавливает снимки без повторной �
 
 В обоих режимах работают Previous и Next. Окно генератора хранит до восьми
 шагов вместе с текущим. В полной истории можно также перетаскивать ползунок.
-Restart заново создаёт исходную цепочку. Пример использует локальные модули
-[/list](list-api.md) и [/canvas/list](list-canvas-api.md).
+Restart заново создаёт исходную цепочку. Демо использует [/list](list-api.md) и
+[createRendererSwitch](list-canvas-api.md) для смены Canvas и SVG без прерывания
+анимации указателей.
 
 Браузерная проверка запускает пример на ширинах 960 и 390 px в обоих режимах.
 Она проверяет кнопки, пиксели результата, размеры Canvas и очистку при уходе
@@ -300,9 +301,10 @@ Previous работает в общем окне из 32 шагов. Restart в�
 `BC` становятся параллельными. В итоговом кадре `A`, `BC` и `BD`
 выделены зелёным.
 
-[Canvas-рендерер](graph-dynamic-canvas.md) с `topologyTransitions` плавно
-скрывает удалённые вершину и ребро и показывает переход между старыми
-и новыми маршрутами. В обоих режимах Player доступны шаг назад и Restart.
+Оба [рендерера графа](graph-api.md) с [`topologyTransitions`](graph-dynamic-canvas.md)
+плавно скрывают удалённые вершину и ребро и показывают переход между старыми
+и новыми маршрутами. Во время стягивания можно переключить Canvas и SVG
+на том же кадре. В обоих режимах Player доступны шаг назад и Restart.
 Генератор хранит окно из четырёх шагов, а ползунок полной истории позволяет
 посмотреть промежуточный кадр между снимками.
 

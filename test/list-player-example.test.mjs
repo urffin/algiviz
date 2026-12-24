@@ -124,7 +124,7 @@ test('list example resolves its public entries from the local build', async () =
     const html = await readFile(new URL('../examples/list-player.html', import.meta.url), 'utf8');
     const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
     const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-    for (const entry of ['list', 'canvas/list', 'svg/list', 'playback', 'player', 'canvas/viewport']) {
+    for (const entry of ['list', 'canvas/list', 'svg/list', 'playback', 'player', 'renderer']) {
         assert.equal(map['@grundyjs/algiviz/' + entry], '.' + pkg.exports['./' + entry].import);
     }
     assert.match(html, /src="\.\/list-player-demo\.mjs"/);

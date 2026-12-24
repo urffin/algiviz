@@ -9,24 +9,30 @@
 
 The [linked list demo](../examples/list-player.html) uses one Player. Both factories
 accept the same options and return the same positions from `layout(list)`. Store those
-positions in the snapshots once. When switching, show the selected surface and
-call `draw` with `player.frame` and the same logical size, including during an edit.
-Here the demo wraps each list snapshot in `state.visual`.
+positions in the snapshots once. In the demo, `mapFrame` extracts `state.visual` from
+both ends of a transition. `createRendererSwitch` retains the last frame and redraws
+it on switch or resize without restarting the Player. Call `view.dispose()` alongside
+`player.dispose()` when leaving the page.
 
 ```js
 import { createListRenderer as createCanvasList } from "@grundyjs/algiviz/canvas/list";
 import { createListRenderer as createSvgList } from "@grundyjs/algiviz/svg/list";
+import { createRendererSwitch } from "@grundyjs/algiviz/renderer";
 import { mapFrame } from "@grundyjs/algiviz/playback";
 
 const options = { theme: "dark", presentNode: ({ node }) => ({ label: String(node.value) }) };
-const canvasList = createCanvasList(options);
-const svgList = createSvgList(options);
+const view = createRendererSwitch({
+    canvas: { element: canvas, renderer: createCanvasList(options) },
+    svg: { element: svg, renderer: createSvgList(options) },
+    initial: backend.value,
+    size: width => ({ width, height: Math.max(180, Math.min(340, width * 0.44)) })
+});
 
-function draw(frame, backend, ctx, svg, size) {
-    const visual = mapFrame(frame, state => state.visual);
-    if (backend === "SVG") svgList.render(svg, visual, size);
-    else canvasList.render(ctx, visual, size);
+function render(frame) {
+    view.render(mapFrame(frame, state => state.visual));
 }
+
+backend.addEventListener("change", () => view.setBackend(backend.value));
 ```
 
 The SVG renderer owns the children and viewBox of the supplied SVG root.

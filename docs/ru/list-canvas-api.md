@@ -9,25 +9,30 @@
 
 В [демо связного списка](../../examples/list-player.html) используется один Player.
 Обе фабрики принимают одинаковые настройки и возвращают одинаковые позиции
-из `layout(list)`. Достаточно один раз записать их в снимки. При переключении
-покажите выбранную поверхность и вызовите `draw` с текущим `player.frame`
-и теми же логическими размерами. Это работает и в середине перехода.
-В демо снимок списка хранится в `state.visual`.
+из `layout(list)`. Запишите позиции в снимки один раз. В демо `mapFrame` извлекает
+`state.visual` для обоих концов перехода. `createRendererSwitch` хранит последний
+кадр и перерисовывает его при смене рендерера или размера без перезапуска Player.
+При закрытии страницы вызовите `view.dispose()` вместе с `player.dispose()`.
 
 ```js
 import { createListRenderer as createCanvasList } from "@grundyjs/algiviz/canvas/list";
 import { createListRenderer as createSvgList } from "@grundyjs/algiviz/svg/list";
+import { createRendererSwitch } from "@grundyjs/algiviz/renderer";
 import { mapFrame } from "@grundyjs/algiviz/playback";
 
 const options = { theme: "dark", presentNode: ({ node }) => ({ label: String(node.value) }) };
-const canvasList = createCanvasList(options);
-const svgList = createSvgList(options);
+const view = createRendererSwitch({
+    canvas: { element: canvas, renderer: createCanvasList(options) },
+    svg: { element: svg, renderer: createSvgList(options) },
+    initial: backend.value,
+    size: width => ({ width, height: Math.max(180, Math.min(340, width * 0.44)) })
+});
 
-function draw(frame, backend, ctx, svg, size) {
-    const visual = mapFrame(frame, state => state.visual);
-    if (backend === "SVG") svgList.render(svg, visual, size);
-    else canvasList.render(ctx, visual, size);
+function render(frame) {
+    view.render(mapFrame(frame, state => state.visual));
 }
+
+backend.addEventListener("change", () => view.setBackend(backend.value));
 ```
 
 SVG-рендерер управляет дочерними элементами и атрибутом `viewBox` переданного
