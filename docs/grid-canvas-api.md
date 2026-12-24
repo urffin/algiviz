@@ -10,7 +10,7 @@ The twelve previous entries are preserved. [Changes and migration](release-1.3.m
 
 ## Switching between Canvas and SVG
 
-**Unreleased.** The new `/svg/grid` entry exports `createGridRenderer` with
+**Since 1.13.0.** The new `/svg/grid` entry exports `createGridRenderer` with
 the same options, logical size and frame as `/canvas/grid`. Both renderers
 use the same cell positions, colors, caption fitting, path transitions and
 cutouts around labels. For a grid of strings, create the two renderers once.

@@ -5,7 +5,7 @@
 **Available since 1.4.0.** The optional `/canvas/list` entry exports
 `createListRenderer` and five types.
 
-## Switching between Canvas and SVG (unreleased)
+## Switching between Canvas and SVG (1.13.0)
 
 The [linked list demo](../examples/list-player.html) uses one Player. Both factories
 accept the same options and return the same positions from `layout(list)`. Store those

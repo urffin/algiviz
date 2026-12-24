@@ -18,6 +18,7 @@ included in the npm archive.
 | Example | What it demonstrates |
 | --- | --- |
 | [Your first Player](https://github.com/urffin/algiviz/blob/master/examples/getting-started.html) | One-pass minimum search, standard Canvas renderer, Player controls and explicit result |
+| [Array swap](../examples/array-renderers.html) | Switch Canvas and SVG mid-swap with a custom `itemLabel` |
 | [Next: scenes and interpolation](https://github.com/urffin/algiviz/blob/master/examples/minimal.html) | After the quickstart: custom objects, explicit events, scene IDs and interpolated drawing |
 | [Object lifecycle](https://github.com/urffin/algiviz/blob/master/examples/object-lifecycle.html) | Empty scenes, enter/update/exit, mixed advance/nextStep control and early disposal with a consumption log |
 | [Optional browser player](https://github.com/urffin/algiviz/blob/master/examples/optional-player.html) | Public `/player` import from the local build, a seekable Canvas recording and a forward-only SVG stream |
@@ -31,14 +32,15 @@ included in the npm archive.
 | [Detailed graph BFS](https://github.com/urffin/algiviz/blob/master/examples/graph.html) | Custom scene with animated queue, vertex distances and path markers; standard Player |
 | [BFS with the stock graph renderer](https://github.com/urffin/algiviz/blob/master/examples/graph-player.html) | The same algorithm with createGraphTrace, /canvas/graph and Player |
 | [BFS graph and queue](https://github.com/urffin/algiviz/blob/master/examples/graph-queue.html) | The same BFS with a graph and a linked-list queue in one Player |
-| [Edge contraction](https://github.com/urffin/algiviz/blob/master/examples/graph-contraction.html) | One graph edit removes a vertex and redirects two edges without changing their IDs |
+| [Edge contraction](https://github.com/urffin/algiviz/blob/master/examples/graph-contraction.html) | Contract an edge, preserve redirected edge IDs and switch between Canvas and SVG |
 | [Kruskal’s minimum spanning tree](https://github.com/urffin/algiviz/blob/master/examples/kruskal.html) | Weighted input graph and growing forest with cycle rejection and a green final tree |
 | [Dijkstra’s shortest paths](https://github.com/urffin/algiviz/blob/master/examples/dijkstra.html) | One Player seeks through the graph, distances and priority queue using `stepHistory` |
 | [Graph DFS](https://github.com/urffin/algiviz/blob/master/examples/dfs.html) | Recursive call frames, backtracking, tree depth and paths; history/generator playback |
 | [Maze](https://github.com/urffin/algiviz/blob/master/examples/maze.html) | Randomized DFS generation, BFS wave, DFS backtracking, cycles and unreachable exits; history/generator playback |
 | [Grid BFS shortest path](https://github.com/urffin/algiviz/blob/master/examples/grid-player.html) | Shortest path between obstacles with /grid, stock Canvas and Player; distances, green result, history and generator |
+| [Maze BFS](../examples/grid-renderers.html) | Responsive grid, Canvas and SVG switching and rewind in both history and generator modes |
 | [Tree traversal](https://github.com/urffin/algiviz/blob/master/examples/tree.html) | Custom nodes, edges and pointer with Canvas and retained SVG backends |
-| [Tree insertion and rotation](https://github.com/urffin/algiviz/blob/master/examples/tree-player.html) | Insert 1 into 3 ← 2, rotate right once, preserve in-order, replay the green tree with stock Canvas and Player |
+| [Tree insertion and rotation](https://github.com/urffin/algiviz/blob/master/examples/tree-player.html) | BST insertion, right rotation and rewind with Canvas and SVG |
 | [Linked list edits](https://github.com/urffin/algiviz/blob/master/examples/list-player.html) | Insert 5 after 7, remove 3 and reverse the chain in one Player with Canvas and SVG |
 | [Boids flock](https://github.com/urffin/algiviz/blob/master/examples/boids.html) | Seeded simulation, five obstacle layouts and one-bird inspection with neighbors and steering vectors |
 | [Falling sand](https://github.com/urffin/algiviz/blob/master/examples/sand.html) | Synchronous cellular updates, a gated funnel, editable obstacles and exact one-grain inspection |
@@ -69,8 +71,8 @@ The fixed example inserts 1 into the left subtree of 3, then performs one right
 rotation. The final root is 2, with children 1 and 3; in-order stays 1 → 2 → 3.
 This demonstrates one left-left balancing case, not a full AVL insertion algorithm.
 The [algorithm](../examples/tree-player-algorithm.mjs) belongs to the application.
-The /tree and /canvas/tree entries, published in 1.2.0, provide immutable steps, explicit
-layout and stock drawing; the example does not add a library export.
+`/tree` supplies immutable steps. [Canvas and SVG](tree-canvas-api.md) share
+the same layout and switch through `createRendererSwitch` in one Player.
 
 The stock Player uses shared 650 ms step / 1,000 ms final-hold timing and its own
 speed controls (0.25×–16×). Generator mode retains eight steps, including the current

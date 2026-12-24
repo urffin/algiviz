@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.13.0
+
+- Add SVG renderers for arrays (`/svg`), grids, lists, trees and graphs (`/svg/grid`, `/svg/list`, `/svg/tree`, `/svg/graph`). Each pair shares geometry and frame data with Canvas.
+- Add `Renderer` and `createRendererSwitch` in `/renderer`. Switch surfaces or resize the viewport without restarting Player or advancing the source.
+- Expose array `layout(frame, size)` and accept logical dimensions in Canvas array rendering. Existing two-argument calls still work.
+- Support `drawNode` and `drawEdge` for both Tree and Graph. Share callbacks through `painter` or access the native Canvas context or SVG group with `painter.raw`. Existing Canvas Tree node and Graph edge callbacks keep `ctx`.
+
+[Renderer guide](https://github.com/urffin/algiviz/blob/v1.13.0/docs/renderers.md) ·
+[Release notes](https://github.com/urffin/algiviz/blob/v1.13.0/docs/release-1.13.md).
+
 ## 1.12.1
 
 - Fix missing `/canvas/graph` edge labels in dense layouts with callouts enabled.

@@ -2,7 +2,7 @@
 
 [Русский](ru/renderers.md) · [Examples](examples.md) · [Canvas viewport](canvas-viewport.md)
 
-**Unreleased.** This guide uses the repository build. The SVG entry points and `/renderer` are absent from npm 1.12.1. Run `npm run build` in the checkout and serve its root over HTTP to try the demos.
+**Since 1.13.0.** Use `npm install @grundyjs/algiviz@1.13.0` for the examples. To run the repository demos, run `npm run build` in the checkout and serve its root over HTTP.
 
 ## Choose a renderer
 

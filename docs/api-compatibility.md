@@ -2,36 +2,42 @@
 
 [Русский](ru/api-compatibility.md) · [Stabilization](api-stability.md) · [Current API](current-api.md) · [Support evidence](support-matrix.md)
 
-U3 protects public types, errors, environments and behavior across all sixteen
-1.12.1 entry points. Omitting `nodeLabelFont` preserves the tree renderer's
-existing font and placement.
-[Release notes](release-1.12.1.md).
+The 1.x policy protects public types, errors, environments and behavior across all 22 entries.
+In 1.13.0, existing Canvas Tree `drawNode` and Graph `drawEdge` callbacks keep `ctx`.
+New callbacks inferred by the factories have a required `painter`.
+[Renderer guide](renderers.md) · [Release notes](release-1.13.md).
 
 ## Public surface
 
-Only the export map defines importable paths. Version 1.12.1 has **16 entries,
-35 runtime names, 199 type-only exports, 187 distinct types**. The 1.0.0 baseline
-had 8 / 21 / 69 / 57. Shared Worker types count at both paths; classes count as
-runtime names. [Inventory](current-api.md) and [1.1 release notes](release-1.1.md).
+Only the export map defines public paths. Version 1.13.0 has **22 entries,
+41 runtime exports, 279 type-only exports and 208 distinct type names**.
+The 1.0.0 baseline had 8 / 21 / 69 / 57. Shared names count once per path.
+Classes count as runtime exports. [Inventory](current-api.md).
 
 | Entry suffix | Runtime names | Type-only names |
 | --- | --- | --- |
-| `/playback` | `createPlayer`, `createStatePlayer`, `createTimeline`, `mapFrame`, `createStepEmitter`, `createRewindBuffer`, `createAsyncSource` | 10 |
-| `/scene` | `createSceneFrame`, `createSceneRenderer`, `createSceneProjector` | 5 |
-| `/array` | `createArrayTrace`, `defineArrayAlgorithm`, `createArrayPlayer`, `createArrayTimeline` | 11 |
-| `/canvas` | `arrayScene`, `createArrayRenderer`, `createSortRenderer` | 4 |
+| `/playback` | `createAsyncSource`, `createPlayer`, `createRewindBuffer`, `createStatePlayer`, `createStepEmitter`, `createTimeline`, `mapFrame` | 10 |
+| `/scene` | `createSceneFrame`, `createSceneProjector`, `createSceneRenderer` | 5 |
+| `/array` | `createArrayPlayer`, `createArrayTimeline`, `createArrayTrace`, `defineArrayAlgorithm` | 11 |
+| `/canvas` | `arrayScene`, `createArrayRenderer`, `createSortRenderer` | 8 |
 | `/canvas/viewport` | `createCanvasViewport` | 3 |
 | `/player` | `Player` | 5 |
-| `/worker` | `createWorkerSourceFactory`, `WorkerSourceError` | 17 |
+| `/worker` | `WorkerSourceError`, `createWorkerSourceFactory` | 17 |
 | `/worker/runtime` | `exposeWorkerSource` | 15 |
-| `/graph` | `createGraphTrace`, `createDynamicGraphTrace`, `graphScene` | 26 |
-| `/canvas/graph` | `createGraphRenderer` | 9 |
-| `/tree` | `createTreeTrace`, `treeScene` | 29 |
-| `/canvas/tree` | `createTreeRenderer` | 8 |
+| `/graph` | `createDynamicGraphTrace`, `createGraphTrace`, `graphScene` | 40 |
+| `/canvas/graph` | `createGraphRenderer` | 13 |
+| `/tree` | `createTreeTrace`, `treeScene` | 38 |
+| `/canvas/tree` | `createTreeRenderer` | 10 |
 | `/grid` | `createGridTrace`, `gridScene` | 22 |
 | `/canvas/grid` | `createGridRenderer` | 5 |
 | `/list` | `createListTrace`, `listScene` | 25 |
 | `/canvas/list` | `createListRenderer` | 5 |
+| `/renderer` | `createRendererSwitch` | 7 |
+| `/svg` | `createArrayRenderer` | 7 |
+| `/svg/grid` | `createGridRenderer` | 5 |
+| `/svg/list` | `createListRenderer` | 5 |
+| `/svg/tree` | `createTreeRenderer` | 10 |
+| `/svg/graph` | `createGraphRenderer` | 13 |
 
 The protected contract includes exported names, signatures, generics/inference,
 overload selection for existing calls, readonly/optional fields and reachable
@@ -137,15 +143,17 @@ The U3 policy itself introduced no runtime change.
 ## Environments and loading
 
 Import safety, declaration libraries, runtime capabilities and concrete version
-verification are separate guarantees. All sixteen runtime entries must remain
+verification are separate guarantees. All 22 runtime entries must remain
 importable without DOM/Worker globals or import-time allocation of external resources; that
 does not make their active browser operations available in Node.
 
 | Entries | Declaration libraries | Active runtime boundary |
 | --- | --- | --- |
 | `/playback`, `/scene`, `/array`, `/graph`, `/tree`, `/grid`, `/list` | ES2022, no DOM or ambient Node types required | Headless JS/iterables; async adapter uses its cooperative DOM-free signal |
-| `/canvas` | ES2022 + DOM | Canvas 2D host; bitmap coordinates; no implicit viewport ownership |
+| `/canvas` | ES2022 + DOM | Canvas 2D, bitmap pixels by default or explicit logical dimensions |
 | `/canvas/graph`, `/canvas/tree`, `/canvas/grid`, `/canvas/list` | ES2022 + DOM | Canvas 2D host; explicit logical size and caller-owned bitmap/CSS sizing |
+| `/svg`, `/svg/graph`, `/svg/tree`, `/svg/grid`, `/svg/list` | ES2022 + DOM | SVG DOM with optional Canvas 2D text metrics |
+| `/renderer` | ES2022 + DOM | The switch requires a browser window and DOM, Canvas 2D and SVG |
 | `/canvas/viewport`, `/player` | ES2022 + DOM | Browser DOM/window and the documented measurement/scheduling APIs; creation/mounting is explicit |
 | `/worker` | ES2022 + DOM; browser-Worker host use with WebWorker types also documented | Dedicated module Worker host, native clone/transfer facilities; lazy exclusive Worker ownership |
 | `/worker/runtime` | ES2022 + WebWorker, checked separately from DOM | Explicit dedicated Worker endpoint installation and compatible source factory |
@@ -176,7 +184,7 @@ library integration.
 Existing entry graphs retain their separation: headless consumers do not acquire
 DOM types or mandatory UI/Worker imports; `/canvas/viewport` stays independent;
 Worker modules are not silently loaded by unrelated entries. No runtime
-dependency or polyfill is made mandatory for the sixteen entries. Compatible
+dependency or polyfill is made mandatory for the 22 entries. Compatible
 optimization may alter chunks/bytes, but not these loading/host requirements.
 Dropping a selected target or raising required language/lib/host capabilities is
 breaking even if upstream changes support status. Build-tool version changes

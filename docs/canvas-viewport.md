@@ -148,7 +148,7 @@ balanced save/restore for local transforms or clipping. The helper does not clea
 draw, restore arbitrary caller context state or roll back pixels.
 
 The two-argument array renderer still uses bitmap pixels. The
-[unreleased logical size option](array.md#drawing-and-coordinates) lets you
+[logical size option in 1.13.0](array.md#drawing-and-coordinates) lets you
 pass the non-null result of `resize` as `renderer.render(viewport.context, frame, size)`
 to lay out the array in CSS pixels. The viewport applies the pixel ratio when sizing the bitmap.
 

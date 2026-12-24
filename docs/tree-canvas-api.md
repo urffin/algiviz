@@ -9,7 +9,7 @@ exported createTreeRenderer and four types in that release. Calls require DOM ty
 [T1 correction](checks/tree-t1-fix-2026-11-19.json) · [Native acceptance](checks/tree-t1-native-2026-11-19.json).
 Earlier reports retain their historical scope.
 
-## Switching between Canvas and SVG (unreleased)
+## Switching between Canvas and SVG (1.13.0)
 
 The [insertion and rotation demo](../examples/tree-player.html) uses a single
 Player. Both factories share `layout(tree)`, logical dimensions, interpolation,

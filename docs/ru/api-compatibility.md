@@ -2,36 +2,42 @@
 
 [English](../api-compatibility.md) · [Стабилизация](../api-stability.md) · [Текущий API](current-api.md) · [Проверенные окружения](../support-matrix.md)
 
-U3 защищает публичные типы, ошибки, окружения и поведение всех 16 точек входа
-1.12.1. Без `nodeLabelFont` Canvas-рендерер дерева использует прежний
-шрифт и размещение подписей.
-[Заметки к выпуску](release-1.12.1.md).
+Политика 1.x защищает публичные типы, ошибки, окружения и поведение всех 22 точек входа.
+В 1.13.0 прежние Canvas-колбэки `drawNode` дерева и `drawEdge` графа сохраняют `ctx`.
+В новых колбэках, типы которых выводит фабрика, `painter` обязателен.
+[Руководство](renderers.md) · [Заметки к выпуску](release-1.13.md).
 
 ## Публичная поверхность
 
-Импортируемые пути определяет только export map. Версия 1.12.1 содержит **16 точек входа,
-35 имён времени выполнения, 199 экспортов типов, 187 различных имён**. База 1.0.0 имела
-8 / 21 / 69 / 57. Общие Worker-типы считаются по обоим путям; классы — runtime-имена.
-[Инвентарь](current-api.md) и [заметки к 1.1](release-1.1.md).
+Публичные пути определяет поле `exports`. В версии 1.13.0 **22 точки входа,
+41 экспорт времени выполнения, 279 экспортов типов и 208 различных имён типов**.
+Для 1.0.0 эти числа составляли 8 / 21 / 69 / 57. Общие имена считаются по каждому пути,
+классы учитываются как экспорты времени выполнения. [Карта API](current-api.md).
 
 | Суффикс entry | Runtime-имена | Type-only имён |
 | --- | --- | --- |
-| `/playback` | `createPlayer`, `createStatePlayer`, `createTimeline`, `mapFrame`, `createStepEmitter`, `createRewindBuffer`, `createAsyncSource` | 10 |
-| `/scene` | `createSceneFrame`, `createSceneRenderer`, `createSceneProjector` | 5 |
-| `/array` | `createArrayTrace`, `defineArrayAlgorithm`, `createArrayPlayer`, `createArrayTimeline` | 11 |
-| `/canvas` | `arrayScene`, `createArrayRenderer`, `createSortRenderer` | 4 |
+| `/playback` | `createAsyncSource`, `createPlayer`, `createRewindBuffer`, `createStatePlayer`, `createStepEmitter`, `createTimeline`, `mapFrame` | 10 |
+| `/scene` | `createSceneFrame`, `createSceneProjector`, `createSceneRenderer` | 5 |
+| `/array` | `createArrayPlayer`, `createArrayTimeline`, `createArrayTrace`, `defineArrayAlgorithm` | 11 |
+| `/canvas` | `arrayScene`, `createArrayRenderer`, `createSortRenderer` | 8 |
 | `/canvas/viewport` | `createCanvasViewport` | 3 |
 | `/player` | `Player` | 5 |
-| `/worker` | `createWorkerSourceFactory`, `WorkerSourceError` | 17 |
+| `/worker` | `WorkerSourceError`, `createWorkerSourceFactory` | 17 |
 | `/worker/runtime` | `exposeWorkerSource` | 15 |
-| `/graph` | `createGraphTrace`, `createDynamicGraphTrace`, `graphScene` | 26 |
-| `/canvas/graph` | `createGraphRenderer` | 9 |
-| `/tree` | `createTreeTrace`, `treeScene` | 29 |
-| `/canvas/tree` | `createTreeRenderer` | 8 |
+| `/graph` | `createDynamicGraphTrace`, `createGraphTrace`, `graphScene` | 40 |
+| `/canvas/graph` | `createGraphRenderer` | 13 |
+| `/tree` | `createTreeTrace`, `treeScene` | 38 |
+| `/canvas/tree` | `createTreeRenderer` | 10 |
 | `/grid` | `createGridTrace`, `gridScene` | 22 |
 | `/canvas/grid` | `createGridRenderer` | 5 |
 | `/list` | `createListTrace`, `listScene` | 25 |
 | `/canvas/list` | `createListRenderer` | 5 |
+| `/renderer` | `createRendererSwitch` | 7 |
+| `/svg` | `createArrayRenderer` | 7 |
+| `/svg/grid` | `createGridRenderer` | 5 |
+| `/svg/list` | `createListRenderer` | 5 |
+| `/svg/tree` | `createTreeRenderer` | 10 |
+| `/svg/graph` | `createGraphRenderer` | 13 |
 
 Защищены экспортируемые имена, сигнатуры, generics/вывод типов, выбор overload
 для прежних вызовов, readonly/optional-поля и достижимые публичные структурные
@@ -135,15 +141,17 @@ host postMessage throw как unknown с host/post-контекстом отчё
 ## Окружения и загрузка
 
 Безопасность импорта, lib деклараций, runtime-возможности и проверка конкретных
-версий — разные гарантии. Все шестнадцать runtime-entry сохраняют импорт без
+версий — разные гарантии. Все 22 модуля сохраняют импорт без
 DOM/Worker globals и без выделения внешних ресурсов при импорте; это не делает
 их активные browser-операции доступными в Node.
 
 | Entry | Lib деклараций | Активный runtime |
 | --- | --- | --- |
 | `/playback`, `/scene`, `/array`, `/graph`, `/tree`, `/grid`, `/list` | ES2022, без обязательных DOM/ambient Node types | Headless JS/iterables; async-адаптер с собственным DOM-free cooperative signal |
-| `/canvas` | ES2022 + DOM | Canvas 2D host, bitmap-координаты, без неявного владения viewport |
+| `/canvas` | ES2022 + DOM | Canvas 2D, пиксели буфера по умолчанию или явные логические размеры |
 | `/canvas/graph`, `/canvas/tree`, `/canvas/grid`, `/canvas/list` | ES2022 + DOM | Canvas 2D host; явный logical size, bitmap/CSS-размеры принадлежат приложению |
+| `/svg`, `/svg/graph`, `/svg/tree`, `/svg/grid`, `/svg/list` | ES2022 + DOM | SVG DOM, метрики текста Canvas 2D необязательны |
+| `/renderer` | ES2022 + DOM | Переключателю нужны окно браузера, DOM, Canvas 2D и SVG |
 | `/canvas/viewport`, `/player` | ES2022 + DOM | Browser DOM/window и описанные measurement/scheduling API, явные создание/монтаж |
 | `/worker` | ES2022 + DOM; browser-Worker host с WebWorker types также описан | Dedicated module Worker host, native clone/transfer, ленивое эксклюзивное владение |
 | `/worker/runtime` | ES2022 + WebWorker, отдельно от DOM | Явная установка dedicated Worker endpoint и совместимая source factory |
@@ -173,7 +181,7 @@ Safari/iOS, другие WebViews, CommonJS, Bun/Deno, Node worker_threads, Shar
 Графы существующих entry сохраняют разделение: headless-потребители не получают
 DOM types и обязательные UI/Worker imports; `/canvas/viewport` независим;
 Worker-модули не загружаются неявно посторонними entry. Runtime dependency
-и polyfill не становятся обязательными для шестнадцати entry. Совместимая
+и polyfill не становятся обязательными для 22 модулей. Совместимая
 оптимизация может менять чанки/байты, но не требования загрузки/host.
 Исключение выбранной цели или повышение требований language/lib/host — breaking,
 даже если upstream изменил поддержку. Смена build tool сама по себе внутренняя,

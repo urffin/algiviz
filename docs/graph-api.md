@@ -328,7 +328,7 @@ existing bounded endpoint caching; change projector when its captured policy cha
 
 ## Shared graph drawing in Canvas and SVG
 
-Available in the repository build. Both renderers use the same positions, cubic curves, arrows,
+**Since 1.13.0.** Both renderers use the same positions, cubic curves, arrows,
 node captions and edge label placement, including callouts. In the
 [edge contraction example](../examples/graph-contraction-demo.mjs), `createRendererSwitch` from
 `/renderer` keeps the last frame passed to `view.render(mapFrame(frame, state => state.visual))`.

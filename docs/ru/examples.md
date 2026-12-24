@@ -18,6 +18,7 @@
 | Пример | Что демонстрирует |
 | --- | --- |
 | [Первый Player](https://github.com/urffin/algiviz/blob/master/examples/getting-started.html) | Однопроходный поиск минимума, штатный Canvas, панель Player и явный итог |
+| [Перестановка в массиве](../../examples/array-renderers.html) | Смена Canvas и SVG в середине перестановки с собственной подписью `itemLabel` |
 | [Далее: сцены и интерполяция](https://github.com/urffin/algiviz/blob/master/examples/minimal.html) | После quickstart: собственные объекты, явные события, scene IDs и интерполяция |
 | [Жизненный цикл объектов](https://github.com/urffin/algiviz/blob/master/examples/object-lifecycle.html) | Пустые сцены, enter/update/exit, чередование advance и nextStep, ранний dispose и журнал чтения генератора |
 | [Браузерный плеер](https://github.com/urffin/algiviz/blob/master/examples/optional-player.html) | Импорт `/player` из локальной сборки, запись Canvas с перемоткой и поток SVG только вперёд |
@@ -31,14 +32,15 @@
 | [Подробный BFS графа](https://github.com/urffin/algiviz/blob/master/examples/graph.html) | Своя сцена: анимированная очередь, расстояния у вершин и отметки пути; штатный Player |
 | [BFS со штатным графическим renderer](https://github.com/urffin/algiviz/blob/master/examples/graph-player.html) | Тот же алгоритм с createGraphTrace, /canvas/graph и Player |
 | [BFS с графом и очередью](https://github.com/urffin/algiviz/blob/master/examples/graph-queue.html) | Тот же BFS с графом и очередью на связном списке в одном Player |
-| [Стягивание ребра](https://github.com/urffin/algiviz/blob/master/examples/graph-contraction.html) | Одна операция удаляет вершину и перенаправляет два ребра с сохранением их ID |
+| [Стягивание ребра](https://github.com/urffin/algiviz/blob/master/examples/graph-contraction.html) | Стягивание ребра с сохранением ID перенаправленных рёбер и переключением Canvas и SVG |
 | [Минимальное остовное дерево Краскала](https://github.com/urffin/algiviz/blob/master/examples/kruskal.html) | Взвешенный граф и растущий лес с пропуском циклов и зелёным итогом |
 | [Кратчайшие пути Дейкстры](https://github.com/urffin/algiviz/blob/master/examples/dijkstra.html) | Граф, расстояния и очередь с приоритетом в одном Player с `stepHistory` |
 | [DFS графа](https://github.com/urffin/algiviz/blob/master/examples/dfs.html) | Стек вызовов, возвраты, глубина и путь дерева; история/генератор |
 | [Лабиринт](https://github.com/urffin/algiviz/blob/master/examples/maze.html) | Генерация рандомизированным DFS, волна BFS, поиск DFS, циклы и недостижимый выход; история/генератор |
 | [BFS на сетке](https://github.com/urffin/algiviz/blob/master/examples/grid-player.html) | Кратчайший путь между препятствиями: /grid, штатный Canvas и Player; расстояния, зелёный итог, история и генератор |
+| [BFS в лабиринте](../../examples/grid-renderers.html) | Адаптивная сетка, смена Canvas и SVG и перемотка в режимах истории и генератора |
 | [Обход дерева](https://github.com/urffin/algiviz/blob/master/examples/tree.html) | Собственные узлы, рёбра и указатель с Canvas и SVG с сохранением элементов |
-| [Вставка и поворот дерева](https://github.com/urffin/algiviz/blob/master/examples/tree-player.html) | Вставка 1 в 3 ← 2, один правый поворот, сохранение in-order, зелёный итог, штатный Canvas и Player |
+| [Вставка и поворот дерева](https://github.com/urffin/algiviz/blob/master/examples/tree-player.html) | Вставка в двоичное дерево поиска, правый поворот и перемотка с Canvas и SVG |
 | [Операции со связным списком](https://github.com/urffin/algiviz/blob/master/examples/list-player.html) | Вставка 5 после 7, удаление 3 и разворот цепочки в одном Player с Canvas и SVG |
 | [Стая Boids](https://github.com/urffin/algiviz/blob/master/examples/boids.html) | Воспроизводимая симуляция, пять окружений и разбор одной птицы с соседями и управляющими векторами |
 | [Падающий песок](https://github.com/urffin/algiviz/blob/master/examples/sand.html) | Синхронная клеточная модель, воронка с затвором, редактор препятствий и разбор одной песчинки |
@@ -66,8 +68,8 @@ Random, Sorted или Reverse. Это ограничения демонстра�
 поворот. Итог: корень 2 с детьми 1 и 3; in-order остаётся 1 → 2 → 3.
 Это один случай левого-левого дисбаланса, не полная AVL-вставка.
 [Алгоритм](../../examples/tree-player-algorithm.mjs) принадлежит приложению.
-Выпущенные в 1.2.0 /tree и /canvas/tree дают неизменяемые шаги, явную раскладку
-и штатную отрисовку; нового экспорта алгоритма в библиотеке нет.
+`/tree` создаёт неизменяемые шаги. [Canvas и SVG](tree-canvas-api.md) используют
+общую раскладку и переключаются через `createRendererSwitch` в одном Player.
 
 Штатный Player использует общие 650 мс на шаг и 1 000 мс удержания итога,
 свою панель скорости (0,25×–16×). Генератор хранит восемь шагов, включая текущий;

@@ -1,16 +1,17 @@
 # Support matrix
 
-**Version 1.12.1** has sixteen independent ESM entry points.
-Custom tree node fonts use the existing Canvas 2D font and text metrics.
-[Current API](current-api.md) · [Release notes](release-1.12.1.md).
+**Version 1.13.0** has 22 independent ESM entry points.
+[Current API](current-api.md) · [Canvas and SVG](renderers.md) · [Release notes](release-1.13.md).
 
 ## Current support boundary
 
 | Entries | Declarations | Active runtime boundary |
 | --- | --- | --- |
 | /playback, /scene, /array, /graph, /tree, /grid, /list | ES2022; no DOM or ambient Node types | Headless JS/iterables; async sources use a cooperative DOM-free signal |
-| /canvas | ES2022 + DOM | HTML Canvas 2D; bitmap coordinates |
+| /canvas | ES2022 + DOM | Canvas 2D, bitmap pixels by default or explicit logical dimensions |
 | /canvas/graph, /canvas/tree, /canvas/grid, /canvas/list | ES2022 + DOM | HTML Canvas 2D; explicit logical sizes and caller-owned bitmap/DPR |
+| /svg, /svg/graph, /svg/tree, /svg/grid, /svg/list | ES2022 + DOM | SVG DOM with optional Canvas 2D text metrics |
+| /renderer | ES2022 + DOM even for type imports | The switch requires a browser window and DOM, Canvas 2D and SVG. It handles resizing and DPR via /canvas/viewport |
 | /canvas/viewport, /player | ES2022 + DOM | Browser DOM/window, measurement, scheduling and explicit mounting/disposal |
 | /worker | ES2022 + DOM | Dedicated module Worker host with native clone/transfer facilities |
 | /worker/runtime | ES2022 + WebWorker, separately checked | Explicit dedicated Worker endpoint installation |

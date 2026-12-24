@@ -196,7 +196,7 @@ Mutating retained snapshots is unsupported.
 
 ### Switching between Canvas and SVG
 
-**Unreleased.** Both factories implement the structural type
+**Since 1.13.0.** Both factories implement the structural type
 `Renderer<Target, F, Options = never>` from `/renderer`. Its method
 `render(target, frame, size, options?)` draws a complete frame. `RenderSize`
 contains logical `width` and `height`. The aliases `CanvasRenderer<F, Options>`
@@ -293,7 +293,7 @@ Both `render(ctx, frame)` and `render(ctx, frame, undefined)` use
 The application owns the bitmap size, CSS size and pixel density.
 For recording, use a canvas with fixed export dimensions.
 
-**Unreleased.** The optional third argument accepts an `ArrayRenderSize`
+**Since 1.13.0.** The optional third argument accepts an `ArrayRenderSize`
 with numeric `width` and `height`. All layout decisions use these logical
 dimensions. The renderer scales each axis independently to fill the bitmap,
 replacing any inherited transform for the duration of the draw. Match the
