@@ -9,6 +9,41 @@ exported createTreeRenderer and four types in that release. Calls require DOM ty
 [T1 correction](checks/tree-t1-fix-2026-11-19.json) · [Native acceptance](checks/tree-t1-native-2026-11-19.json).
 Earlier reports retain their historical scope.
 
+## Node geometry (repository build)
+
+In the [Trie demo](../examples/trie.html), pin the node for `car`, then step
+through the insertion of `cape`. The [browser checks](../test/trie-browser.html)
+exercise rewinding and switching in both playback modes.
+Both Tree factories accept the same optional callback. This API is not in npm 1.13.0.
+
+```ts
+import { createTreeRenderer } from '@grundyjs/algiviz/canvas/tree';
+import type { NodeGeometryFrame, TreeNodeView } from '@grundyjs/algiviz/tree';
+
+type Data = { prefix: string };
+let geometry: NodeGeometryFrame<TreeNodeView<Data>> | undefined;
+const renderer = createTreeRenderer<Data>({
+    theme: 'dark',
+    onNodeGeometry(snapshot) { geometry = snapshot; }
+});
+```
+
+Use the same options with `/svg/tree`. The shared types `NodeGeometry<View>`
+and `NodeGeometryFrame<View>` are exported by `/renderer` and `/tree`.
+`TreeNodeGeometry<N>` in `/tree` specializes the node type for `TreeNodeView<N>`.
+
+- Each successful draw reports one frozen snapshot in paint order. A zero logical
+  dimension or empty Canvas bitmap reports no nodes. A failed draw reports nothing.
+  The switch defers drawing if it cannot measure the viewport.
+- `size`, interpolated `center`, `radius` and `outerRadius` use logical coordinates.
+  The outer radius includes the standard double outline. Custom drawing does not
+  change the hit area. Only nodes with `presence > 0` appear.
+- Keep the selected `id` and find it in each new `nodes` array after seeking,
+  resizing or switching. Clear the selection if absent. Read the current prefix
+  from `view.node.data`. Application payloads remain references.
+- The callback runs synchronously after painting and before `render` returns.
+  Calling the same renderer recursively throws. Without a callback no snapshot is built.
+
 ## Switching between Canvas and SVG (1.13.0)
 
 The [insertion and rotation demo](../examples/tree-player.html) uses a single

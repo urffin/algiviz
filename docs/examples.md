@@ -41,6 +41,7 @@ included in the npm archive.
 | [Maze BFS](../examples/grid-renderers.html) | Responsive grid, Canvas and SVG switching and rewind in both history and generator modes |
 | [Tree traversal](https://github.com/urffin/algiviz/blob/master/examples/tree.html) | Custom nodes, edges and pointer with Canvas and retained SVG backends |
 | [Tree insertion and rotation](https://github.com/urffin/algiviz/blob/master/examples/tree-player.html) | BST insertion, right rotation and rewind with Canvas and SVG |
+| [Prefix tree](../examples/trie.html) | Insert a word, pin a prefix and rewind with Canvas and SVG |
 | [Linked list edits](https://github.com/urffin/algiviz/blob/master/examples/list-player.html) | Insert 5 after 7, remove 3 and reverse the chain in one Player with Canvas and SVG |
 | [Boids flock](https://github.com/urffin/algiviz/blob/master/examples/boids.html) | Seeded simulation, five obstacle layouts and one-bird inspection with neighbors and steering vectors |
 | [Falling sand](https://github.com/urffin/algiviz/blob/master/examples/sand.html) | Synchronous cellular updates, a gated funnel, editable obstacles and exact one-grain inspection |

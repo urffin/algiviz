@@ -30,7 +30,9 @@ export interface TreeRendererWithNodeData<N, LinkData = unknown> {
 }
 
 /** Optional full-bitmap renderer. Layout is explicit; the caller records positions in its trace. */
-export function createTreeRenderer(options: CanvasTreeOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }): TreeRenderer;
+export function createTreeRenderer(options: CanvasTreeOptions & {
+    readonly drawNode?: undefined; readonly drawEdge?: undefined; readonly onNodeGeometry?: undefined
+}): TreeRenderer;
 export function createTreeRenderer<N, L = unknown>(options: CanvasTreeOptions<N, L>): TreeRendererWithNodeData<N, L>;
 // Infer N from a previously typed Canvas drawer, which accepts a context without painter.
 export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;

@@ -26,7 +26,9 @@ export interface TreeRendererWithNodeData<N, LinkData = unknown> {
 const baseFont = "12px sans-serif";
 
 /** Render one complete tree into a caller-owned SVG root. */
-export function createTreeRenderer(options: TreeRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }): TreeRenderer;
+export function createTreeRenderer(options: TreeRendererOptions & {
+    readonly drawNode?: undefined; readonly drawEdge?: undefined; readonly onNodeGeometry?: undefined
+}): TreeRenderer;
 export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;
 export function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
 export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRenderer {

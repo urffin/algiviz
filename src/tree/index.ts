@@ -9,4 +9,6 @@ export type {
     TreeSceneOptions, TreeNodeView, TreeLinkView, TreeObjects
 } from "./types.js";
 export type { Painter, PathCommand, NodeDrawing, EdgeDrawing } from "../drawing/index.js";
+export type { NodeGeometry, NodeGeometryFrame } from "../renderer/types.js";
+export type { TreeNodeGeometry } from "./render.js";
 export type { TreeNodeDrawContext, TreeEdgeDrawContext, TreeNodeDrawer, TreeEdgeDrawer, TreeRendererOptions } from "./render.js";

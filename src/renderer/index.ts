@@ -1,7 +1,7 @@
 import { createCanvasViewport } from "../canvas/viewport.js";
 import type { Renderer, RenderSize } from "./types.js";
 
-export type { Renderer, RenderSize } from "./types.js";
+export type { Renderer, RenderSize, NodeGeometry, NodeGeometryFrame } from "./types.js";
 export type CanvasRenderer<F, Options = never> = Renderer<CanvasRenderingContext2D, F, Options>;
 export type SvgRenderer<F, Options = never> = Renderer<SVGSVGElement, F, Options>;
 export type Backend = "canvas" | "svg";

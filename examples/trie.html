@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlgiViz · Prefix tree</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #0b111c; color: #eef4fa; font: 15px/1.5 system-ui, sans-serif; color-scheme: dark }
+main { margin: auto; max-width: 894px; padding: 26px 22px }
+a { color: #88e5d4; text-decoration: none }
+h1 { margin: 8px 0 0; font-size: clamp(26px,4vw,36px); letter-spacing: -.035em; font-weight: 650 }
+h1 span { color: #9cacc4; font-weight: 400 }
+header, .controls, .words, .legend, label, #status { display: flex; align-items: center; flex-wrap: wrap }
+header { justify-content: space-between; gap: 12px; margin-bottom: 20px }
+.controls { gap: 12px }
+label { gap: 5px; font-size: 13px; flex-direction: column; align-items: start; color: #b6c3d6 }
+select { font: 500 14px system-ui; padding: 8px 12px; border: 1px solid #405068; border-radius: 8px; background: #172338; color: #fff }
+.words { gap: 8px; color: #a7b7cc }
+.words span, .words strong { border-radius: 6px; padding: 4px 10px; font: 500 15px ui-monospace, monospace; background: #1b2940; color: #d6deed }
+.words strong { background: #153937; color: #88e5d4 }
+#player { margin: 16px 0 0 }
+.stage { position: relative; outline-offset: -3px }
+.stage canvas { display: block; width: 100% }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100% }
+#tip { position: absolute; pointer-events: none; transform: translate(-50%,-100%); background: #f0f7ff; color: #16263e;
+    padding: 4px 10px; border-radius: 6px; font: 600 15px/20px ui-monospace, monospace; box-shadow: 0 3px 14px #0005 }
+#tip::after { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); content: ""; border: 5px solid transparent; border-top-color: #f0f7ff }
+#tip.below { transform: translateX(-50%) }
+#tip.below::after { top: -10px; border-color: transparent transparent #f0f7ff }
+:focus-visible { outline: 2px solid #88e5d4 }
+#status { gap: 10px; font-size: 16px; margin: 15px 0 8px }
+#step { font-size: 13px; font-weight: 650; color: #88e5d4 }
+.legend { gap: 8px 18px; color: #c2cde0; font-size: 13px }
+.legend span { display: inline-flex; gap: 7px; align-items: center }
+.legend span::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--color) }
+.legend .end::before { border: 3px double #b6c3d6; width: 9px; height: 9px }
+p { color: #a7b7cc; margin: 10px 0; font-size: 14px }
+#error { color: #fda4af }
+@media (max-width: 580px) { main { padding: 15px 12px } header { margin-bottom: 14px } label { flex-direction: row; align-items: center } .words { gap: 6px } .words span, .words strong { padding: 4px 7px } }
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <div><a href="./index.html">← All examples</a><h1>Prefix tree <span>/ Trie</span></h1></div>
+        <div class="controls">
+            <label>Renderer<select id="backend"><option value="canvas">Canvas</option><option value="svg">SVG</option></select></label>
+            <label>Playback<select id="mode"><option value="history">Full history</option><option value="generator">Generator</option></select></label>
+        </div>
+    </header>
+    <div class="words" aria-label="Dictionary" id="words"></div>
+    <div id="player">
+        <div class="stage" tabindex="0" role="group" aria-label="Inspect tree nodes" aria-describedby="hint">
+            <canvas role="img" aria-label="Prefix tree"></canvas>
+            <svg role="img" aria-label="Prefix tree" aria-hidden="true"></svg>
+            <span id="tip" hidden role="tooltip" aria-live="polite"></span>
+        </div>
+    </div>
+    <div id="status" role="status"><span id="step"></span><span id="message"></span></div>
+    <div class="legend">
+        <span style="--color:#23675f">Path</span>
+        <span style="--color:#a66114">Current</span>
+        <span class="end">Word ending</span>
+    </div>
+    <p id="hint">Hover for a prefix. Click a node to pin it, then switch renderers or rewind. Use the arrow keys to inspect nodes and Escape to clear.</p>
+    <p id="error" role="alert"></p>
+</main>
+<script type="importmap">
+{"imports":{
+    "@grundyjs/algiviz/tree":"../dist/tree/index.js",
+    "@grundyjs/algiviz/playback":"../dist/playback/index.js",
+    "@grundyjs/algiviz/player":"../dist/player/index.js",
+    "@grundyjs/algiviz/renderer":"../dist/renderer/index.js",
+    "@grundyjs/algiviz/canvas/tree":"../dist/canvas/tree.js",
+    "@grundyjs/algiviz/svg/tree":"../dist/svg/tree.js"
+}}
+</script>
+<script type="module" src="./trie-demo.mjs"></script>
+</body>
+</html>

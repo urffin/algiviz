@@ -1,4 +1,4 @@
-import type { RenderSize } from "../renderer/types.js";
+import type { NodeGeometry, NodeGeometryFrame, RenderSize } from "../renderer/types.js";
 import type { Painter, NodeDrawing, EdgeDrawing } from "../drawing/index.js";
 import type { Frame } from "../playback/types.js";
 import type { TreeInput, TreePosition, TreeKind, TreeSnapshot, TreeNodeView, TreeLinkView } from "./types.js";
@@ -26,6 +26,7 @@ export type TreeNodeDrawContext<N = unknown, Raw = unknown, Legacy = unknown> = 
 export type TreeEdgeDrawContext<L = unknown, Raw = unknown> = EdgeDrawing<TreeLinkView<L>, Raw>;
 export type TreeNodeDrawer<N = unknown, Raw = unknown, Legacy = unknown> = (this: void, drawing: TreeNodeDrawContext<N, Raw, Legacy>) => void;
 export type TreeEdgeDrawer<L = unknown, Raw = unknown> = (this: void, drawing: TreeEdgeDrawContext<L, Raw>) => void;
+export type TreeNodeGeometry<N = unknown> = NodeGeometry<TreeNodeView<N>>;
 export interface TreeRendererOptions<N = unknown, L = unknown, Raw = unknown, Legacy = unknown> {
     readonly theme: "light" | "dark";
     readonly colors?: { readonly [K in keyof TreePalette]?: string | undefined } | undefined;
@@ -34,6 +35,8 @@ export interface TreeRendererOptions<N = unknown, L = unknown, Raw = unknown, Le
     readonly levelGap?: number | undefined;
     readonly emptySlots?: "hidden" | "visible" | undefined;
     readonly nodeCaptions?: "auto" | "hidden" | undefined;
+    /** Called once after painting, including an empty snapshot for a zero-sized target. */
+    readonly onNodeGeometry?: ((this: void, frame: NodeGeometryFrame<TreeNodeView<N>>) => void) | undefined;
     readonly drawNode?: TreeNodeDrawer<N, Raw, Legacy> | undefined;
     readonly drawEdge?: TreeEdgeDrawer<L, Raw> | undefined;
     readonly nodeRadius?: number | undefined;
@@ -86,10 +89,24 @@ interface TreePlan<Raw, Legacy> {
     measure(context: TreeTextContext): ReturnType<typeof treeLabels>;
 }
 
+function nodeSnapshot(size: RenderSize, geometry?: ReturnType<typeof treeGeometry>): NodeGeometryFrame<TreeNodeView> {
+    const nodes: TreeNodeGeometry[] = [];
+    if (geometry) {
+        for (const { view, point, paintRadius, presence } of geometry.nodes) {
+            if (presence <= 0) continue;
+            nodes.push(Object.freeze({
+                id: view.node.id, view, center: Object.freeze(point),
+                radius: geometry.radius, outerRadius: paintRadius, presence
+            }));
+        }
+    }
+    return Object.freeze({ size: Object.freeze(size), nodes: Object.freeze(nodes) });
+}
+
 export function createTreeRendererFor<Target, Raw, Legacy = unknown>(options: unknown,
     paint: (target: Target, size: TreeRenderSize, prepare: () => TreePlan<Raw, Legacy>) => void) {
     const fields = record(options, ["theme", "colors", "roleColors", "horizontalGap", "levelGap", "emptySlots",
-        "nodeCaptions", "drawNode", "drawEdge", "nodeRadius", "nodeLabelFont"], ["theme"]);
+        "nodeCaptions", "drawNode", "drawEdge", "nodeRadius", "nodeLabelFont", "onNodeGeometry"], ["theme"]);
     if (fields.theme !== "light" && fields.theme !== "dark") throw new TypeError("Tree renderer theme must be light or dark");
     const colors = { ...palettes[fields.theme] }, keys = Object.keys(colors) as (keyof TreePalette)[];
     if (fields.colors !== undefined) {
@@ -106,6 +123,8 @@ export function createTreeRendererFor<Target, Raw, Legacy = unknown>(options: un
     const levelGap = fields.levelGap === undefined ? 2 : gap(fields.levelGap);
     if (fields.emptySlots !== undefined && fields.emptySlots !== "hidden" && fields.emptySlots !== "visible") throw new TypeError("Tree empty slots must be hidden or visible");
     if (fields.nodeCaptions !== undefined && fields.nodeCaptions !== "auto" && fields.nodeCaptions !== "hidden") throw new TypeError("Tree node captions must be auto or hidden");
+    if (fields.onNodeGeometry !== undefined && typeof fields.onNodeGeometry !== "function") throw new TypeError("Tree onNodeGeometry must be a function");
+    const onNodeGeometry = fields.onNodeGeometry as TreeRendererOptions["onNodeGeometry"];
     if (fields.drawNode !== undefined && typeof fields.drawNode !== "function") throw new TypeError("Tree drawNode must be a function");
     const drawNode = fields.drawNode as TreeNodeDrawer<unknown, Raw, Legacy> | undefined;
     if (fields.drawEdge !== undefined && typeof fields.drawEdge !== "function") throw new TypeError("Tree drawEdge must be a function");
@@ -148,9 +167,13 @@ export function createTreeRendererFor<Target, Raw, Legacy = unknown>(options: un
                 const before = treeScene(previous, { namespace: "tree" });
                 const after = treeScene(current, { namespace: "tree" });
                 if (previous.tree.kind !== current.tree.kind) throw new RangeError("Tree endpoint kinds must match");
-                paint(target, { width, height }, () => {
+                const logical = { width, height };
+                // Zero-sized surfaces skip prepare. Publish only after paint completes.
+                let prepared: ReturnType<typeof treeGeometry> | undefined;
+                paint(target, logical, () => {
                     const scene = createSceneFrame({ previous: before, current: after, progress, stepIndex: 0, event: undefined });
                     const geometry = treeGeometry(scene, previous, current, width, height, nodeRadius, horizontalGap, levelGap, outlined);
+                    prepared = geometry;
                     if (drawEdge) for (const { curve } of geometry.links) {
                         for (const point of curve) Object.freeze(point);
                         Object.freeze(curve);
@@ -159,6 +182,7 @@ export function createTreeRendererFor<Target, Raw, Legacy = unknown>(options: un
                         width, height, captions, showSlots, nodeLabelFont);
                     return { colors, drawNode, drawEdge, nodeLabelFont, geometry, color, measure, labelWidth: Math.max(1, geometry.radius * 1.8) };
                 });
+                onNodeGeometry?.(nodeSnapshot(logical, prepared));
             } finally { busy = false; }
         }
     });

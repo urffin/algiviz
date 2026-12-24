@@ -1,9 +1,10 @@
 import {
-    createRendererSwitch, type Renderer, type CanvasRenderer, type SvgRenderer, type RenderSize, type Backend
+    createRendererSwitch, type Renderer, type CanvasRenderer, type SvgRenderer, type RenderSize, type Backend,
+    type NodeGeometryFrame, type NodeGeometry
 } from '@grundyjs/algiviz/renderer';
 import type { ArrayFrame } from '@grundyjs/algiviz/array';
 import type { GridFrame } from '@grundyjs/algiviz/grid';
-import type { TreeFrame } from '@grundyjs/algiviz/tree';
+import type { TreeFrame, TreeNodeView, TreeNodeGeometry } from '@grundyjs/algiviz/tree';
 import type { ListFrame } from '@grundyjs/algiviz/list';
 import type { GraphFrame } from '@grundyjs/algiviz/graph';
 import { createArrayRenderer as canvasArray, createSortRenderer } from '@grundyjs/algiviz/canvas';
@@ -18,6 +19,28 @@ import { createListRenderer as svgList } from '@grundyjs/algiviz/svg/list';
 import { createGraphRenderer as canvasGraph, type GraphEdgeDrawer, type GraphEdgeDrawContext,
     type GraphRendererOptions } from '@grundyjs/algiviz/canvas/graph';
 import { createGraphRenderer as svgGraph } from '@grundyjs/algiviz/svg/graph';
+
+export function checkTreeGeometry(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, frame: TreeFrame<number>) {
+    function inspect(snapshot: NodeGeometryFrame<TreeNodeView<number>>) {
+        const node: TreeNodeGeometry<number> = snapshot.nodes[0]!;
+        const shared: NodeGeometry<TreeNodeView<number>> = node;
+        shared.view.node.data?.toFixed();
+        // @ts-expect-error Snapshot coordinates are read-only.
+        node.center.x = 0;
+        // @ts-expect-error The node order cannot be changed.
+        snapshot.nodes.reverse();
+    }
+    const options = { theme: 'dark', onNodeGeometry: inspect } as const;
+    const bitmap = canvasTree(options), vector = svgTree(options);
+    const size = { width: 320, height: 240 };
+    bitmap.render(ctx, frame, size);
+    vector.render(svg, frame, size);
+    // @ts-expect-error A geometry callback alone constrains the node payload.
+    bitmap.render(ctx, null as unknown as TreeFrame<string>, size);
+    // @ts-expect-error SVG observes the same node payload.
+    vector.render(svg, null as unknown as TreeFrame<string>, size);
+    canvasTree<number>({ theme: 'dark', onNodeGeometry({ nodes }) { nodes[0]?.view.node.data?.toFixed(); } });
+}
 
 // 1.12.1 consumers can supply a renderer double and invoke Canvas callbacks themselves.
 export function checkCanvasCompatibility(ctx: CanvasRenderingContext2D, frame: ArrayFrame,

@@ -41,6 +41,7 @@
 | [BFS в лабиринте](../../examples/grid-renderers.html) | Адаптивная сетка, смена Canvas и SVG и перемотка в режимах истории и генератора |
 | [Обход дерева](https://github.com/urffin/algiviz/blob/master/examples/tree.html) | Собственные узлы, рёбра и указатель с Canvas и SVG с сохранением элементов |
 | [Вставка и поворот дерева](https://github.com/urffin/algiviz/blob/master/examples/tree-player.html) | Вставка в двоичное дерево поиска, правый поворот и перемотка с Canvas и SVG |
+| [Префиксное дерево](../../examples/trie.html) | Вставка слова, подсказки с полным префиксом и перемотка на Canvas и SVG |
 | [Операции со связным списком](https://github.com/urffin/algiviz/blob/master/examples/list-player.html) | Вставка 5 после 7, удаление 3 и разворот цепочки в одном Player с Canvas и SVG |
 | [Стая Boids](https://github.com/urffin/algiviz/blob/master/examples/boids.html) | Воспроизводимая симуляция, пять окружений и разбор одной птицы с соседями и управляющими векторами |
 | [Падающий песок](https://github.com/urffin/algiviz/blob/master/examples/sand.html) | Синхронная клеточная модель, воронка с затвором, редактор препятствий и разбор одной песчинки |

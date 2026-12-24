@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>AlgiViz · Trie geometry checks</title>
+<style>body{font:16px system-ui}iframe{display:block;height:840px;border:0}</style>
+<h1>Trie geometry checks</h1>
+<pre id="result">Running…</pre>
+<iframe title="Trie under test" width="900"></iframe>
+<script type="module">
+import { timing } from '../examples/player-settings.mjs';
+
+const iframe = document.querySelector('iframe');
+const result = document.querySelector('#result');
+const loaded = new Promise(resolve => iframe.onload = resolve);
+iframe.src = '../examples/trie.html';
+await loaded;
+const win = iframe.contentWindow;
+const $ = selector => iframe.contentDocument.querySelector(selector);
+const tick = () => new Promise(resolve => win.requestAnimationFrame(resolve));
+const check = (ok, message) => { if (!ok) throw Error(message); };
+const stage = $('.stage'), tip = $('#tip');
+function change(selector, value) {
+    $(selector).value = value;
+    $(selector).dispatchEvent(new win.Event('change', { bubbles: true }));
+    check(!$('#error').textContent, $('#error').textContent);
+}
+function switchTo(backend) {
+    const player = $('.algiviz-player'), status = $('#status').textContent;
+    change('#backend', backend);
+    check(player === $('.algiviz-player') && status === $('#status').textContent, 'Player changed on switch');
+    check(win.getComputedStyle($('.stage ' + backend)).visibility === 'visible', 'Wrong surface');
+}
+function seek(step) {
+    const input = $('[data-action="seek"]');
+    input.value = step * timing.stepDurationMs;
+    input.dispatchEvent(new win.Event('input', { bubbles: true }));
+}
+function treeNode(id) { return $('[data-node="' + id + '"]'); }
+function point(id) {
+    const circle = treeNode(id).querySelector('circle');
+    const rect = circle.getBoundingClientRect();
+    return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+}
+function inspect(prefix) {
+    check(!tip.hidden && tip.textContent === prefix, 'Missing prefix ' + prefix);
+    const bounds = tip.getBoundingClientRect();
+    const { clientX, clientY } = point(prefix);
+    check(Math.abs(bounds.left + bounds.width / 2 - clientX) < 2, 'Wrong horizontal anchor');
+    check(bounds.bottom < clientY && clientY - bounds.bottom < 34, 'Wrong vertical anchor');
+}
+const passed = [];
+try {
+    for (const mode of ['history', 'generator']) {
+        change('#mode', mode);
+        switchTo('svg');
+        const car = point('car');
+        check(treeNode('car').querySelectorAll('circle').length === 2, 'Missing word outline');
+        switchTo('canvas');
+        stage.dispatchEvent(new win.PointerEvent('pointermove', { ...car, pointerType: 'mouse' }));
+        inspect('car');
+        stage.dispatchEvent(new win.MouseEvent('click', car));
+        stage.dispatchEvent(new win.PointerEvent('pointerleave'));
+        switchTo('svg');
+        inspect('car');
+        if (mode === 'history') {
+            seek(2.5);
+            check(Math.abs(Number(treeNode('cap')?.getAttribute('opacity')) - .5) < .01, 'Expected half insertion');
+            inspect('car');
+            check(Math.abs(point('car').clientX - car.clientX) > 5, 'Pinned node did not move');
+            switchTo('canvas');
+            inspect('car');
+            switchTo('svg');
+        }
+        for (const width of [340, 900]) {
+            iframe.width = width;
+            await tick(); await tick(); await tick();
+            inspect('car');
+            switchTo('canvas');
+            inspect('car');
+            switchTo('svg');
+        }
+        if (mode === 'history') seek(7);
+        else for (let i = 0; i < 7; i++) $('[data-action="next"]').click();
+        inspect('car');
+        if (mode === 'history') {
+            seek(0);
+            inspect('car');
+            check(Math.abs(point('car').clientX - car.clientX) < 1, 'Rewind did not restore car');
+            seek(7);
+        }
+        stage.dispatchEvent(new win.MouseEvent('click', point('cape')));
+        inspect('cape');
+        switchTo('canvas');
+        if (mode === 'history') seek(0);
+        else for (let i = 0; i < 7; i++) $('[data-action="previous"]').click();
+        check(tip.hidden, 'Removed node still pinned');
+        switchTo('svg');
+        check(!treeNode('cape'), 'Stale SVG node');
+        stage.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'End' }));
+        inspect('dot');
+        stage.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape' }));
+        check(tip.hidden, 'Escape left a tooltip');
+        passed.push(mode + ' · PASS');
+    }
+    result.textContent = passed.join('\n');
+} catch (error) {
+    result.textContent = [...passed, 'FAIL ' + error.stack].join('\n');
+    throw error;
+}
+</script>
+</html>
