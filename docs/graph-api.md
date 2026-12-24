@@ -326,6 +326,43 @@ Projection never reads progress, viewport dimensions, DPR or mutable DOM. Use
 `createSceneProjector(state => graphScene(state, { namespace: "main" }))` for
 existing bounded endpoint caching; change projector when its captured policy changes.
 
+## Node geometry (repository build)
+
+In the [edge contraction demo](../examples/graph-contraction.html), enable
+**Show B joining first**. Pin B and switch between Canvas and SVG as it enters
+or leaves. Both factories accept the same optional callback in the repository
+build. This API is not in npm 1.13.0.
+
+```ts
+import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';
+import type { GraphNodeView, NodeGeometryFrame } from '@grundyjs/algiviz/graph';
+
+type Data = { name: string };
+let geometry: NodeGeometryFrame<GraphNodeView<Data>> | undefined;
+const renderer = createGraphRenderer<unknown, Data>({
+    theme: 'dark',
+    onNodeGeometry(snapshot) { geometry = snapshot; }
+});
+```
+
+The factory takes edge data first, then node data. The same options work with
+`/svg/graph`. Import `GraphNodeGeometry<N>` from `/graph` and the shared types
+`NodeGeometry<View>` and `NodeGeometryFrame<View>` from `/graph` or `/renderer`.
+
+- Each successful draw reports one frozen snapshot in paint order. The callback
+  runs before `render` returns. A zero dimension or empty Canvas bitmap gives an
+  empty list. A failed draw or deferred resize gives no callback. Without the
+  callback, the renderer builds no snapshot.
+- `size`, interpolated `center`, `radius` and `outerRadius` use logical coordinates.
+  Graph rings fit inside the node, so both radii are equal. Custom drawing does
+  not change the hit area.
+- In either routing mode, entering nodes have `presence = progress` and exiting
+  nodes have `presence = 1 - progress`. Zero-presence nodes are omitted. An
+  exiting node keeps its previous `view`. Payloads stay by reference.
+- Save the selected `id` and look it up in each new snapshot. Clear it when
+  absent. [Browser checks](../test/graph-edge-labels-browser.html) cover switching
+  and rewind in both playback modes.
+
 ## Shared graph drawing in Canvas and SVG
 
 **Since 1.13.0.** Both renderers use the same positions, cubic curves, arrows,

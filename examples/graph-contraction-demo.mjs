@@ -1,4 +1,5 @@
 import { drawMarkedEdge } from './edge-marker.mjs';
+import { createNodeTooltip } from './node-tooltip.mjs';
 import { mapFrame } from '@grundyjs/algiviz/playback';
 import { createGraphRenderer as createSvgGraph } from '@grundyjs/algiviz/svg/graph';
 import { createGraphRenderer as createCanvasGraph } from '@grundyjs/algiviz/canvas/graph';
@@ -13,9 +14,12 @@ const modeInput = document.querySelector('#mode');
 const errorOutput = document.querySelector('#error');
 const stage = host.querySelector('.stage'), svg = stage.querySelector('svg');
 const backend = document.querySelector('#backend');
+const showEntry = document.querySelector('#show-entry');
 const settings = {
     theme: 'dark', topologyTransitions: true, nodeRadius: 19,
     edgeLabels: { placement: 'auto', fallback: 'callout' },
+    onNodeGeometry: createNodeTooltip(stage, stage.querySelector('#tip'), ({ id, presence }) =>
+        presence === 1 ? 'Vertex ' + id : id + ' · ' + Math.round(presence * 100) + '%'),
     drawNode({ painter, view, center, radius, drawDefault }) {
         drawDefault();
         if (view.node.id === 'A' && radius > 4) painter.circle({
@@ -40,7 +44,7 @@ function render(frame) {
 }
 
 function load(nextMode) {
-    const options = prepareContractionSession(nextMode);
+    const options = prepareContractionSession(nextMode, showEntry.checked);
     speed = player?.status.speed ?? speed;
     player?.dispose();
     errorOutput.textContent = '';
@@ -65,6 +69,7 @@ function mount() {
 }
 
 backend.addEventListener('change', () => view.setBackend(backend.value));
+showEntry.addEventListener('change', () => load(mode));
 modeInput.addEventListener('change', () => {
     try { load(modeInput.value); }
     catch (error) { modeInput.value = mode; showError(error); }

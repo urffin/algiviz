@@ -326,6 +326,44 @@ progress, размер viewport, DPR или mutable DOM. Для нынешнег
 используем `createSceneProjector(state => graphScene(state, { namespace: "main" }))`;
 при смене захваченной политики создаём новый projector.
 
+## Геометрия вершин (сборка из репозитория)
+
+В [примере стягивания ребра](../../examples/graph-contraction.html) включите
+**Show B joining first**. Закрепите подсказку на B и переключите Canvas и SVG
+во время появления или исчезновения вершины. В сборке из репозитория обе
+фабрики принимают одинаковый необязательный колбэк. В npm 1.13.0 его ещё нет.
+
+```ts
+import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';
+import type { GraphNodeView, NodeGeometryFrame } from '@grundyjs/algiviz/graph';
+
+type Data = { name: string };
+let geometry: NodeGeometryFrame<GraphNodeView<Data>> | undefined;
+const renderer = createGraphRenderer<unknown, Data>({
+    theme: 'dark',
+    onNodeGeometry(snapshot) { geometry = snapshot; }
+});
+```
+
+Первый параметр типа фабрики задаёт данные ребра, второй — данные вершины.
+Те же настройки подходят для `/svg/graph`. Тип `GraphNodeGeometry<N>` доступен
+из `/graph`, а общие типы `NodeGeometry<View>` и `NodeGeometryFrame<View>` —
+из `/graph` и `/renderer`.
+
+- После успешной отрисовки до выхода из `render` приходит один неизменяемый
+  снимок в порядке рисования. При нулевом размере области или буфера Canvas
+  список пуст. При ошибке или отложенной отрисовке колбэк не вызывается.
+  Без колбэка снимок не создаётся.
+- Размеры `size`, интерполированный центр `center` и радиусы заданы в логических
+  координатах. У графа `outerRadius` равен `radius`, поскольку кольца рисуются
+  внутри круга. Своя отрисовка не меняет область попадания.
+- Независимо от `topologyTransitions` у появляющейся вершины `presence = progress`,
+  у исчезающей — `presence = 1 - progress`. При нуле вершина исключается из списка.
+  Во время исчезновения сохраняется предыдущий `view`. Данные передаются по ссылке.
+- Храните `id` выбранной вершины и ищите её в каждом новом снимке. Если вершина
+  исчезла, сбросьте выбор. [Проверки в браузере](../../test/graph-edge-labels-browser.html)
+  охватывают переключение и перемотку в обоих режимах воспроизведения.
+
 ## Общая отрисовка графа в Canvas и SVG
 
 **С версии 1.13.0.** Оба рендерера используют общий расчёт координат,

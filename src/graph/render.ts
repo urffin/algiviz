@@ -1,13 +1,14 @@
 import type { Frame } from "../playback/types.js";
 import type { GraphSnapshot, GraphObjects } from "./types.js";
 import { graphScene } from "./scene.js";
+import { nodeSnapshot } from "../renderer/node-geometry.js";
 import { array, record, string } from "./validation.js";
 import { createSceneFrame, type Scene } from "../scene/index.js";
 import { graphGeometry, type GraphEdgePaint, type GraphNodePaint } from "./geometry.js";
 import { graphCaptions, graphEdgeLabels, type GraphTextContext, type EdgeLabelPaint } from "./captions.js";
 import type {
     GraphPalette, GraphRenderSize, GraphNodeDrawer, GraphEdgeDrawer, GraphEdgeBender,
-    GraphEdgeStrokeOptions, GraphRingOptions
+    GraphEdgeStrokeOptions, GraphRingOptions, GraphRendererOptions
 } from "./drawing.js";
 
 type Edge = GraphEdgePaint & { color: string; text: string; lineWidth: number };
@@ -65,7 +66,8 @@ export function dimension(value: unknown): number {
 
 export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: unknown,
     paint: (surface: Surface, size: GraphRenderSize, prepare: () => GraphPlan<Raw, Legacy>) => void) {
-    const fields = record(options, ["theme", "colors", "roleColors", "nodeCaptions", "edgeLabels", "drawEdge", "drawNode", "edgeBend", "nodeRadius"], ["theme"]);
+    const fields = record(options, ["theme", "colors", "roleColors", "nodeCaptions", "edgeLabels",
+        "drawEdge", "drawNode", "edgeBend", "nodeRadius", "onNodeGeometry"], ["theme"]);
     if (fields.theme !== "light" && fields.theme !== "dark") throw new TypeError("Graph renderer theme must be light or dark");
     const colors = { ...palettes[fields.theme] }, keys = Object.keys(colors) as (keyof GraphPalette)[];
     if (fields.colors !== undefined) {
@@ -101,6 +103,8 @@ export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: 
         throw new TypeError("Graph topologyTransitions must be a boolean data property");
     }
     const topologyTransitions = topology?.value === true;
+    if (fields.onNodeGeometry !== undefined && typeof fields.onNodeGeometry !== "function") throw new TypeError("Graph onNodeGeometry must be a function");
+    const onNodeGeometry = fields.onNodeGeometry as GraphRendererOptions["onNodeGeometry"];
     if (fields.drawEdge !== undefined && typeof fields.drawEdge !== "function") throw new TypeError("Graph drawEdge must be a function");
     const drawEdge = fields.drawEdge as GraphEdgeDrawer<unknown, Raw, Legacy> | undefined;
     if (fields.drawNode !== undefined && typeof fields.drawNode !== "function") throw new TypeError("Graph drawNode must be a function");
@@ -139,9 +143,12 @@ export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: 
                     return item.scene;
                 }
                 const previous = endpoint(frame.previous), current = endpoint(frame.current);
-                paint(surface, { width, height }, () => {
+                const logical = { width, height };
+                let prepared: ReturnType<typeof graphGeometry> | undefined;
+                paint(surface, logical, () => {
                     const scene = createSceneFrame({ previous, current, progress, stepIndex: 0, event: undefined });
                     const geometry = graphGeometry(scene, width, height, nodeRadius, topologyTransitions, edgeBend);
+                    prepared = geometry;
                     const edges = geometry.edges.map(edge => ({ ...edge, color: color(edge.view, "edge"),
                         lineWidth: edge.view.result || edge.view.role === "active" ? 3 : 1.5,
                         text: edge.showLabel ? edge.view.edge.label ?? (edge.view.edge.weight === undefined ? "" : String(edge.view.edge.weight)) : "" }));
@@ -162,6 +169,7 @@ export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: 
                         }
                     };
                 });
+                onNodeGeometry?.(nodeSnapshot(logical, prepared));
                 cache = next;
             } finally { busy = false; }
         }

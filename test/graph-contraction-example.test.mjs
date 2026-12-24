@@ -52,6 +52,21 @@ test('edge contraction removes B and AB in one step and retains the IDs of both 
     assert.equal(bc.current.data.routeCount, 2);
 });
 
+test('optional entry inserts B before contraction and both playback modes retain the whole sequence', () => {
+    const stream = prepareContractionSession('generator', true);
+    const source = stream.stepSource(), first = source.next().value;
+    source.return();
+    assert.equal(source.next().done, true);
+    const steps = [...stream.stepSource()];
+    assert.deepEqual(steps[0], first);
+    assert.notEqual(steps[0].state, first.state);
+    assert.equal(steps.length, stream.rewindCapacity);
+    assert.deepEqual(steps.map(s => s.state.visual.graph.nodes.map(n => n.id).join('')), ['ACD', 'ABCD', 'ABCD', 'ACD', 'ACD']);
+    assert.deepEqual(steps[1].state.visual, contractionSteps().next().value.state.visual);
+    assert.deepEqual(steps.map(stream.isTerminal), [false, false, false, false, true]);
+    assert.deepEqual(steps.map(s => s.state), prepareContractionSession('history', true).history());
+});
+
 test('edge contraction sessions share snapshots and a fresh generator starts with the original graph', () => {
     assert.throws(() => prepareContractionSession('invalid'), RangeError);
     const stream = prepareContractionSession('generator'), history = prepareContractionSession('history');

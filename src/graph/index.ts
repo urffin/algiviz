@@ -8,7 +8,8 @@ export type {
     GraphSceneOptions, GraphNodeView, GraphEdgeView, GraphObjects
 } from "./types.js";
 export type {
-    GraphNodeDrawContext, GraphNodeDrawer, GraphRingOptions, GraphEdgeDrawContext, GraphEdgeDrawer,
+    GraphNodeGeometry, GraphNodeDrawContext, GraphNodeDrawer, GraphRingOptions, GraphEdgeDrawContext, GraphEdgeDrawer,
     GraphEdgeBender, GraphEdgeStrokeOptions, GraphPalette, GraphRenderSize, GraphRendererOptions
 } from "./drawing.js";
+export type { NodeGeometry, NodeGeometryFrame } from "../renderer/types.js";
 export type { Painter, PathCommand, NodeDrawing, EdgeDrawing } from "../drawing/index.js";

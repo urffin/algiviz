@@ -1,4 +1,5 @@
 import type { NodeGeometry, NodeGeometryFrame, RenderSize } from "../renderer/types.js";
+import { nodeSnapshot } from "../renderer/node-geometry.js";
 import type { Painter, NodeDrawing, EdgeDrawing } from "../drawing/index.js";
 import type { Frame } from "../playback/types.js";
 import type { TreeInput, TreePosition, TreeKind, TreeSnapshot, TreeNodeView, TreeLinkView } from "./types.js";
@@ -87,20 +88,6 @@ interface TreePlan<Raw, Legacy> {
     geometry: ReturnType<typeof treeGeometry>;
     color(view: { result: boolean; role: string | null }, base: "node" | "link"): string;
     measure(context: TreeTextContext): ReturnType<typeof treeLabels>;
-}
-
-function nodeSnapshot(size: RenderSize, geometry?: ReturnType<typeof treeGeometry>): NodeGeometryFrame<TreeNodeView> {
-    const nodes: TreeNodeGeometry[] = [];
-    if (geometry) {
-        for (const { view, point, paintRadius, presence } of geometry.nodes) {
-            if (presence <= 0) continue;
-            nodes.push(Object.freeze({
-                id: view.node.id, view, center: Object.freeze(point),
-                radius: geometry.radius, outerRadius: paintRadius, presence
-            }));
-        }
-    }
-    return Object.freeze({ size: Object.freeze(size), nodes: Object.freeze(nodes) });
 }
 
 export function createTreeRendererFor<Target, Raw, Legacy = unknown>(options: unknown,

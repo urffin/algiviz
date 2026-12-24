@@ -108,6 +108,59 @@ export async function checkContraction(check) {
             check(svg.querySelectorAll('[data-node]').length === 4 && find('#status').textContent.startsWith('Start'),
                 label + 'restart');
             change('canvas');
+
+            // Optional entry adds B, then the original contraction removes it.
+            find('#show-entry').click();
+            const stage = find('.stage'), tip = find('#tip'), session = find('.algiviz-player');
+            const nodeB = () => svg.querySelector('[data-node="B"]');
+            const position = () => {
+                const rect = nodeB().querySelector('circle').getBoundingClientRect();
+                return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+            };
+            const expectTip = (text, point, phase) => {
+                const bounds = tip.getBoundingClientRect();
+                check(!tip.hidden && tip.textContent === text && find('.algiviz-player') === session &&
+                    Math.abs(bounds.left + bounds.width / 2 - point.clientX) < 2 &&
+                    Math.abs(bounds.bottom - point.clientY + 27) < 2, label + phase);
+            };
+            select('#backend', 'svg');
+            check(!nodeB() && tip.hidden, label + 'B initially absent');
+            if (mode === 'history') seek(.5);
+            else click('next');
+            const point = position(), entering = mode === 'history' ? 'B · 50%' : 'Vertex B';
+            check(+nodeB().getAttribute('opacity') === (mode === 'history' ? .5 : 1), label + 'B enters');
+            select('#backend', 'canvas');
+            stage.dispatchEvent(new view.PointerEvent('pointermove', { ...point, pointerType: 'mouse' }));
+            expectTip(entering, point, 'Canvas hover during entry');
+            stage.dispatchEvent(new view.MouseEvent('click', point));
+            stage.dispatchEvent(new view.PointerEvent('pointerleave'));
+            select('#backend', 'svg');
+            expectTip(entering, position(), 'pin survives switch to SVG');
+            if (mode === 'history') seek(2);
+            else click('next');
+            expectTip('Vertex B', position(), 'B fully present');
+            if (mode === 'history') {
+                seek(2.5);
+                const exiting = position();
+                expectTip('B · 50%', exiting, 'SVG pin during exit');
+                select('#backend', 'canvas');
+                expectTip('B · 50%', exiting, 'Canvas pin during exit');
+                seek(3);
+            } else click('next');
+            check(tip.hidden, label + 'removed B clears pin');
+            stage.dispatchEvent(new view.MouseEvent('click', point));
+            check(tip.hidden, label + 'no hit at removed B');
+            if (mode === 'history') seek(1);
+            else click('previous');
+            select('#backend', 'svg');
+            check(nodeB() && tip.hidden, label + 'rewind restores B without stale pin');
+            stage.dispatchEvent(new view.MouseEvent('click', position()));
+            expectTip('Vertex B', position(), 'restored B can be pinned again');
+            select('#backend', 'canvas');
+            if (mode === 'history') seek(0);
+            else { click('previous'); click('previous'); }
+            check(tip.hidden, label + 'rewind before entry clears B');
+            find('#show-entry').click();
         }
     }
     select('#backend', 'svg');

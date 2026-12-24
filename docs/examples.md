@@ -296,9 +296,11 @@ parallel. The final state marks `A`, `BC`, and `BD` in green.
 Both [graph renderers](graph-api.md) use [`topologyTransitions`](graph-dynamic-canvas.md)
 to fade the removed vertex and edge and crossfade the old and new routes.
 Switch between Canvas and SVG during the edit to inspect the same frame.
-Step backward or restart in either Player mode. The generator keeps a
-four-step rewind window, and the full-history slider lets you inspect the
-transition between the two snapshots.
+Step backward or restart in either Player mode. Enable **Show B joining first**
+to introduce B in a separate edit. The generator retains all four steps
+(five with entry enabled). In Full history, pin B during its fade and drag
+the slider. Its [tooltip](graph-api.md#node-geometry-repository-build) follows B
+until it disappears. Rewind to select it again.
 
 ## Kruskal’s minimum spanning tree
 

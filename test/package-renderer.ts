@@ -6,7 +6,7 @@ import type { ArrayFrame } from '@grundyjs/algiviz/array';
 import type { GridFrame } from '@grundyjs/algiviz/grid';
 import type { TreeFrame, TreeNodeView, TreeNodeGeometry } from '@grundyjs/algiviz/tree';
 import type { ListFrame } from '@grundyjs/algiviz/list';
-import type { GraphFrame } from '@grundyjs/algiviz/graph';
+import type { GraphFrame, GraphNodeView, GraphNodeGeometry } from '@grundyjs/algiviz/graph';
 import { createArrayRenderer as canvasArray, createSortRenderer } from '@grundyjs/algiviz/canvas';
 import { createArrayRenderer as svgArray } from '@grundyjs/algiviz/svg';
 import { createGridRenderer as canvasGrid } from '@grundyjs/algiviz/canvas/grid';
@@ -40,6 +40,30 @@ export function checkTreeGeometry(ctx: CanvasRenderingContext2D, svg: SVGSVGElem
     // @ts-expect-error SVG observes the same node payload.
     vector.render(svg, null as unknown as TreeFrame<string>, size);
     canvasTree<number>({ theme: 'dark', onNodeGeometry({ nodes }) { nodes[0]?.view.node.data?.toFixed(); } });
+}
+
+export function checkGraphGeometry(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, frame: GraphFrame<number, string>) {
+    function inspect(snapshot: NodeGeometryFrame<GraphNodeView<number>>) {
+        const node: GraphNodeGeometry<number> = snapshot.nodes[0]!;
+        const shared: NodeGeometry<GraphNodeView<number>> = node;
+        shared.view.node.data?.toFixed();
+        // @ts-expect-error A retained snapshot cannot be mutated.
+        node.outerRadius = 0;
+    }
+    const options = { theme: 'dark', onNodeGeometry: inspect } as const;
+    const bitmap = canvasGraph(options), vector = svgGraph(options);
+    const size = { width: 320, height: 240 };
+    bitmap.render(ctx, frame, size);
+    vector.render(svg, frame, size);
+    // @ts-expect-error The observer constrains node data even without a custom drawer.
+    bitmap.render(ctx, null as unknown as GraphFrame<string>, size);
+    // @ts-expect-error SVG observes the same node payload.
+    vector.render(svg, null as unknown as GraphFrame<string>, size);
+    svgGraph<string, number>({
+        theme: 'light',
+        onNodeGeometry({ nodes }) { nodes[0]?.view.node.data?.toFixed(); },
+        drawEdge({ view }) { view.edge.data?.toUpperCase(); }
+    }).render(svg, frame, size);
 }
 
 // 1.12.1 consumers can supply a renderer double and invoke Canvas callbacks themselves.

@@ -10,6 +10,86 @@ import { denseAhoLabelFrames, denseAhoRendererOptions, ahoLabelFrames } from './
 import { recording } from './graph-canvas-context.mjs';
 import { svgRoot } from './svg-root.mjs';
 
+test('Graph geometry follows moving, entering and exiting nodes in paint order with both routing modes', () => {
+    const timeline = createTimeline([...graphTopologySteps()], { stepDurationMs: 100, finalHoldMs: 10 });
+    for (const topologyTransitions of [false, true]) {
+        const snapshots = [];
+        const options = { theme: 'dark', topologyTransitions, nodeRadius: 19,
+            onNodeGeometry: snapshot => snapshots.push(snapshot) };
+        const bitmap = canvasGraph(options), vector = svgGraph(options), root = svgRoot();
+        function paint(t, box = size) {
+            const frame = timeline.sample(t), env = recording(box.width * 2, box.height * 2);
+            const start = snapshots.length;
+            bitmap.render(env.ctx, frame, box);
+            vector.render(root, frame, box);
+            assert.equal(snapshots.length, start + 2);
+            const snapshot = snapshots[start];
+            assert.deepEqual(snapshot, snapshots[start + 1]);
+            assert.deepEqual(snapshot.size, box);
+            assert.notEqual(snapshot.size, box);
+            assert.ok([snapshot, snapshot.size, snapshot.nodes].every(Object.isFrozen));
+            const nodes = snapshot.nodes;
+            for (const node of nodes) {
+                assert.ok([node, node.center, node.view].every(Object.isFrozen));
+                assert.equal(node.id, node.view.node.id);
+                assert.equal(node.outerRadius, node.radius);
+                assert.ok(node.presence > 0);
+            }
+            assert.deepEqual(nodes.map(n => [n.id, n.presence]),
+                root.nodes.filter(g => g['data-node']).map(g => [g['data-node'], +g.opacity]));
+            assert.deepEqual(nodes.map(n => [n.center.x, n.center.y, n.radius, n.presence]),
+                env.calls('arc').filter(c => c.state.globalAlpha > 0)
+                    .map(c => [...c.args.slice(0, 3), c.state.globalAlpha]));
+            return nodes;
+        }
+        const first = paint(0), during = paint(25), half = paint(50), end = paint(100);
+        assert.deepEqual(first.map(n => n.id), ['A', 'B']);
+        assert.deepEqual(during.map(n => [n.id, n.presence]), [['A', 1], ['C', .25], ['B', .75]]);
+        assert.notDeepEqual(half[0].center, during[0].center);
+        assert.deepEqual(end.map(n => n.id), ['A', 'C']);
+        assert.equal(paint(25, { width: 80, height: 200 })[0].radius, 10);
+        assert.deepEqual(paint(25), during);
+        assert.deepEqual(paint(0), first);
+    }
+});
+
+test('Graph publishes after paint, including empty targets, and recovers from observer failures', () => {
+    for (const factory of [canvasGraph, svgGraph]) {
+        assert.throws(() => factory({ theme: 'dark', onNodeGeometry: 1 }), /onNodeGeometry/);
+        const env = recording(), root = svgRoot(), surface = factory === canvasGraph ? env.ctx : root;
+        const frame = graphFrames().motion(.5);
+        let fail = true, count = 0, last;
+        const drawn = [];
+        const renderer = factory({
+            theme: 'dark',
+            drawNode({ view, center, radius, drawDefault, drawRing }) {
+                if (fail) throw Error('paint failed');
+                drawDefault();
+                drawRing({ color: 'red', width: 2 });
+                drawn.push([view.node.id, center, radius]);
+            },
+            onNodeGeometry(snapshot) {
+                count++;
+                last = snapshot;
+                assert.deepEqual(snapshot.nodes.map(n => [n.id, n.center, n.outerRadius]), drawn.splice(0));
+                assert.equal(env.stack.length, 0);
+                if (surface === root) assert.equal(root.nodes.filter(n => n['data-node']).length, snapshot.nodes.length);
+                assert.throws(() => renderer.render(surface, frame, size), /recursively/);
+                if (count === 1) throw Error('observer failed');
+            }
+        });
+        assert.throws(() => renderer.render(surface, frame, size), /paint failed/);
+        assert.equal(count, 0);
+        fail = false;
+        assert.throws(() => renderer.render(surface, frame, size), /observer failed/);
+        renderer.render(surface, frame, size);
+        assert.ok(last.nodes.length);
+        renderer.render(surface, frame, { width: 200, height: 0 });
+        assert.deepEqual(last, { size: { width: 200, height: 0 }, nodes: [] });
+        assert.equal(count, 3);
+    }
+});
+
 function compare(settings, dimensions = size) {
     const calls = [];
     const options = { ...settings,

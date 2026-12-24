@@ -1,3 +1,4 @@
+import { createNodeTooltip } from './node-tooltip.mjs';
 import { createTreeRenderer as canvasTree } from '@grundyjs/algiviz/canvas/tree';
 import { createTreeRenderer as svgTree } from '@grundyjs/algiviz/svg/tree';
 import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
@@ -13,76 +14,12 @@ for (const word of [...words, target]) {
     $('#words').append(token);
 }
 
-// Both surfaces fill the same stage. Pointer coordinates are CSS pixels, never bitmap pixels.
-let geometry, pinned, pointer;
-function hitAt({ clientX, clientY }) {
-    const bounds = stage.getBoundingClientRect();
-    if (!geometry || !bounds.width || !bounds.height) return;
-    const x = (clientX - bounds.left) * geometry.size.width / bounds.width;
-    const y = (clientY - bounds.top) * geometry.size.height / bounds.height;
-    for (let i = geometry.nodes.length - 1; i >= 0; i--) {
-        const node = geometry.nodes[i];
-        if (Math.hypot(x - node.center.x, y - node.center.y) <= node.outerRadius) return node;
-    }
-}
-
-function refreshTip() {
-    const hit = pinned ? geometry?.nodes.find(node => node.id === pinned) : pointer && hitAt(pointer);
-    if (!hit) {
-        pinned = undefined;
-        tip.hidden = true;
-        return;
-    }
-    const { center, outerRadius, view } = hit;
-    const scaleY = stage.clientHeight / geometry.size.height;
-    const below = (center.y - outerRadius) * scaleY < 40;
-    const x = center.x * stage.clientWidth / geometry.size.width;
-    tip.style.left = Math.min(stage.clientWidth - 30, Math.max(30, x)) + 'px';
-    tip.style.top = (center.y + (below ? 1 : -1) * (outerRadius + 8)) * scaleY + 'px';
-    tip.classList.toggle('below', below);
-    const prefix = view.node.data.prefix || '∅';
-    if (tip.textContent !== prefix) tip.textContent = prefix;
-    tip.hidden = false;
-}
-
-stage.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || pinned) return;
-    pointer = { clientX: event.clientX, clientY: event.clientY };
-    refreshTip();
-});
-stage.addEventListener('pointerleave', () => { pointer = undefined; refreshTip(); });
-stage.addEventListener('click', event => {
-    const hit = hitAt(event);
-    pinned = hit?.id === pinned ? undefined : hit?.id;
-    pointer = undefined;
-    refreshTip();
-});
-stage.addEventListener('keydown', event => {
-    const nodes = geometry?.nodes;
-    if (!nodes?.length) return;
-    const i = nodes.findIndex(node => node.id === pinned);
-    switch (event.key) {
-        case 'Escape': pinned = undefined; break;
-        case 'Home': pinned = nodes[0].id; break;
-        case 'End': pinned = nodes.at(-1).id; break;
-        case 'ArrowLeft': pinned = nodes[Math.max(0, i - 1)].id; break;
-        case 'ArrowRight': pinned = nodes[Math.min(nodes.length - 1, i + 1)].id; break;
-        default: return;
-    }
-    event.preventDefault();
-    pointer = undefined;
-    refreshTip();
-});
-
 const settings = {
     theme: 'dark', nodeRadius: 19, nodeLabelFont: '600 16px system-ui',
     horizontalGap: 3, levelGap: 1.65,
     colors: { node: '#2c405e', active: '#a66114', result: '#167567' },
     roleColors: { path: '#23675f' },
-    onNodeGeometry(snapshot) {
-        geometry = snapshot;
-        refreshTip();
-    }
+    onNodeGeometry: createNodeTooltip(stage, tip, node => node.view.node.data.prefix || '∅')
 };
 const bitmap = canvasTree(settings), vector = svgTree(settings);
 let view, player;
