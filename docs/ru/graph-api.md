@@ -490,12 +490,22 @@ export interface GraphRenderSize {
 export interface GraphRenderer {
     render<N, E, Event>(context: CanvasRenderingContext2D, frame: Frame<GraphSnapshot<N, E>, Event>, size: GraphRenderSize): void;
 }
+type CanvasGraphOptions<E = unknown, N = unknown> =
+    import("@grundyjs/algiviz/graph").GraphRendererOptions<E, N, CanvasRenderingContext2D, { readonly ctx: CanvasRenderingContext2D }>;
 export declare function createGraphRenderer(
-    options: GraphRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined; readonly edgeBend?: undefined }
+    options: CanvasGraphOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined; readonly edgeBend?: undefined }
 ): GraphRenderer;
+export declare function createGraphRenderer<E, N = unknown>(options: CanvasGraphOptions<E, N>): GraphRendererWithData<E, N>;
 export declare function createGraphRenderer<E, N = unknown>(options: GraphRendererOptions<E, N>): GraphRendererWithData<E, N>;
 export declare function createGraphRenderer(options: GraphRendererOptions): GraphRenderer;
 ```
+
+Типы `GraphEdgeDrawContext`, `GraphEdgeDrawer` и поле `drawEdge` в
+`GraphRendererOptions` из `/canvas/graph` сохраняют контракт 1.12.1.
+Такой колбэк можно вызвать вручную с `ctx` без `painter`. В колбэке,
+переданном прямо в `createGraphRenderer`, TypeScript выводит обязательные
+`ctx` и `painter`. Для общей отрисовки Canvas и SVG используйте
+`GraphEdgeDrawer` из `/graph` с обязательным `painter`.
 
 Фабрика один раз копирует тему и собственные color overrides. Тема обязательна.
 К опциям применяются те же правила plain records/data properties; неизвестные

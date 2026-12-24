@@ -132,12 +132,22 @@ export interface TreeRenderer {
         options?: TreeRenderOptions
     ): void;
 }
+type CanvasTreeOptions<N = unknown, L = unknown> =
+    import("@grundyjs/algiviz/tree").TreeRendererOptions<N, L, CanvasRenderingContext2D, { readonly ctx: CanvasRenderingContext2D }>;
 export declare function createTreeRenderer(
-    options: TreeRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }
+    options: CanvasTreeOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }
 ): TreeRenderer;
+export declare function createTreeRenderer<N, L = unknown>(options: CanvasTreeOptions<N, L>): TreeRendererWithNodeData<N, L>;
 export declare function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;
-export declare function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
+export declare function createTreeRenderer(options: CanvasTreeOptions): TreeRenderer;
 ```
+
+The `/canvas/tree` types `TreeNodeDrawContext`, `TreeNodeDrawer` and
+the `drawNode` field of `TreeRendererOptions` preserve the 1.12.1 contract.
+You can invoke this callback manually with `ctx` alone as the drawing target.
+For a callback passed directly to `createTreeRenderer`, TypeScript infers
+both `ctx` and `painter` as required. For shared Canvas and SVG drawing,
+use `TreeNodeDrawer` from `/tree`, which always receives `painter`.
 
 Theme is required. Defaults: horizontalGap = 1, levelGap = 2, emptySlots = hidden,
 nodeCaptions = auto. Gaps are logical layout units, not CSS-pixel distances or

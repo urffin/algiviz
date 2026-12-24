@@ -134,12 +134,22 @@ export interface TreeRenderer {
         options?: TreeRenderOptions
     ): void;
 }
+type CanvasTreeOptions<N = unknown, L = unknown> =
+    import("@grundyjs/algiviz/tree").TreeRendererOptions<N, L, CanvasRenderingContext2D, { readonly ctx: CanvasRenderingContext2D }>;
 export declare function createTreeRenderer(
-    options: TreeRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }
+    options: CanvasTreeOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }
 ): TreeRenderer;
+export declare function createTreeRenderer<N, L = unknown>(options: CanvasTreeOptions<N, L>): TreeRendererWithNodeData<N, L>;
 export declare function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;
-export declare function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
+export declare function createTreeRenderer(options: CanvasTreeOptions): TreeRenderer;
 ```
+
+Типы `TreeNodeDrawContext`, `TreeNodeDrawer` и поле `drawNode` в
+`TreeRendererOptions` из `/canvas/tree` сохраняют контракт 1.12.1.
+Такой колбэк можно вызвать вручную с `ctx` без `painter`. В колбэке,
+переданном прямо в `createTreeRenderer`, TypeScript выводит обязательные
+`ctx` и `painter`. Для общей отрисовки Canvas и SVG используйте
+`TreeNodeDrawer` из `/tree` с обязательным `painter`.
 
 Theme обязателен. Defaults: horizontalGap = 1, levelGap = 2, emptySlots = hidden,
 nodeCaptions = auto. Gap — логические единицы раскладки, не CSS px или диаметр узла.

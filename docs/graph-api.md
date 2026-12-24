@@ -487,12 +487,22 @@ export interface GraphRenderSize {
 export interface GraphRenderer {
     render<N, E, Event>(context: CanvasRenderingContext2D, frame: Frame<GraphSnapshot<N, E>, Event>, size: GraphRenderSize): void;
 }
+type CanvasGraphOptions<E = unknown, N = unknown> =
+    import("@grundyjs/algiviz/graph").GraphRendererOptions<E, N, CanvasRenderingContext2D, { readonly ctx: CanvasRenderingContext2D }>;
 export declare function createGraphRenderer(
-    options: GraphRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined; readonly edgeBend?: undefined }
+    options: CanvasGraphOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined; readonly edgeBend?: undefined }
 ): GraphRenderer;
+export declare function createGraphRenderer<E, N = unknown>(options: CanvasGraphOptions<E, N>): GraphRendererWithData<E, N>;
 export declare function createGraphRenderer<E, N = unknown>(options: GraphRendererOptions<E, N>): GraphRendererWithData<E, N>;
 export declare function createGraphRenderer(options: GraphRendererOptions): GraphRenderer;
 ```
+
+The `/canvas/graph` types `GraphEdgeDrawContext`, `GraphEdgeDrawer` and
+the `drawEdge` field of `GraphRendererOptions` preserve the 1.12.1 contract.
+You can invoke this callback manually with `ctx` alone as the drawing target.
+For a callback passed directly to `createGraphRenderer`, TypeScript infers
+both `ctx` and `painter` as required. For shared Canvas and SVG drawing,
+use `GraphEdgeDrawer` from `/graph`, which always receives `painter`.
 
 Factory captures/copies theme and own color overrides once. Theme is required.
 The same plain-record/data-property capture rules apply to these options;

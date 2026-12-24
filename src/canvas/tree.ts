@@ -7,11 +7,17 @@ import { lineText } from "../tree/labels.js";
 import { createTreeRendererFor, edgeDrawing, dimension, linkWidth, type TreeRenderOptions, type TreeRenderSize } from "../tree/render.js";
 
 export type { TreePalette, TreeRenderOptions, TreeRenderSize } from "../tree/render.js";
-export type TreeNodeDrawContext<N = unknown> = Shared.TreeNodeDrawContext<N, CanvasRenderingContext2D, CanvasContextAlias>;
+// The original Canvas types also describe callbacks invoked by application code.
+// Only the renderer can guarantee that the context includes a painter.
+export interface TreeNodeDrawContext<N = unknown> extends CanvasContextAlias,
+    Omit<Shared.TreeNodeDrawContext<N>, "painter"> {}
 export type TreeEdgeDrawContext<L = unknown> = Shared.TreeEdgeDrawContext<L, CanvasRenderingContext2D>;
-export type TreeNodeDrawer<N = unknown> = Shared.TreeNodeDrawer<N, CanvasRenderingContext2D, CanvasContextAlias>;
+export type TreeNodeDrawer<N = unknown> = (this: void, drawing: TreeNodeDrawContext<N>) => void;
 export type TreeEdgeDrawer<L = unknown> = Shared.TreeEdgeDrawer<L, CanvasRenderingContext2D>;
-export type TreeRendererOptions<N = unknown, L = unknown> = Shared.TreeRendererOptions<N, L, CanvasRenderingContext2D, CanvasContextAlias>;
+type CanvasTreeOptions<N = unknown, L = unknown> = Shared.TreeRendererOptions<N, L, CanvasRenderingContext2D, CanvasContextAlias>;
+export interface TreeRendererOptions<N = unknown, L = unknown> extends Omit<CanvasTreeOptions<N, L>, "drawNode"> {
+    readonly drawNode?: TreeNodeDrawer<N> | undefined;
+}
 export interface TreeRenderer {
     layout<N, L>(tree: TreeInput<N, L>): readonly TreePosition[];
     render<N, L, Kind extends TreeKind, Event>(context: CanvasRenderingContext2D,
@@ -24,10 +30,12 @@ export interface TreeRendererWithNodeData<N, LinkData = unknown> {
 }
 
 /** Optional full-bitmap renderer. Layout is explicit; the caller records positions in its trace. */
-export function createTreeRenderer(options: TreeRendererOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }): TreeRenderer;
+export function createTreeRenderer(options: CanvasTreeOptions & { readonly drawNode?: undefined; readonly drawEdge?: undefined }): TreeRenderer;
+export function createTreeRenderer<N, L = unknown>(options: CanvasTreeOptions<N, L>): TreeRendererWithNodeData<N, L>;
+// Infer N from a previously typed Canvas drawer, which accepts a context without painter.
 export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRendererWithNodeData<N, L>;
-export function createTreeRenderer(options: TreeRendererOptions): TreeRenderer;
-export function createTreeRenderer<N, L = unknown>(options: TreeRendererOptions<N, L>): TreeRenderer {
+export function createTreeRenderer(options: CanvasTreeOptions): TreeRenderer;
+export function createTreeRenderer<N, L = unknown>(options: CanvasTreeOptions<N, L>): TreeRenderer {
     return createTreeRendererFor<CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasContextAlias>(options, (ctx, { width, height }, prepare) => {
         const bitmapWidth = dimension(ctx.canvas.width), bitmapHeight = dimension(ctx.canvas.height);
         if (width === 0 || height === 0 || bitmapWidth === 0 || bitmapHeight === 0) return;

@@ -273,6 +273,11 @@ Both renderers expose `layout(frame, size)`. It returns an `ArrayLayout`
 in logical coordinates or `null` for zero width or height. It requires both
 dimensions and works without a DOM.
 
+A direct call to `createArrayRenderer(options)` always returns a renderer with
+`layout`. The Canvas type `ReturnType<typeof createArrayRenderer>` keeps it
+optional so a 1.12.1 test double can still implement just `render`. This also
+applies to the `createSortRenderer` alias.
+
 The layout includes the background, title, optional empty message, bars in
 paint order and statistics. Each bar has an ID, rectangle, fill and nullable
 `label` and `index`. The value moves with the bar while the index stays at

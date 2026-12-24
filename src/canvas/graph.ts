@@ -4,15 +4,26 @@ import { withDrawCallback, type CanvasContextAlias } from "./draw-callback.js";
 import type * as Shared from "../graph/drawing.js";
 export type { GraphPalette, GraphRenderSize, GraphEdgeBender, GraphEdgeStrokeOptions, GraphRingOptions } from "../graph/drawing.js";
 export type GraphNodeDrawContext<N = unknown> = Shared.GraphNodeDrawContext<N, CanvasRenderingContext2D>;
-export type GraphEdgeDrawContext<E = unknown> = Shared.GraphEdgeDrawContext<E, CanvasRenderingContext2D, CanvasContextAlias>;
+// Keep manually constructed Canvas contexts valid. GraphFactory supplies the richer context.
+export interface GraphEdgeDrawContext<E = unknown> extends CanvasContextAlias,
+    Omit<Shared.GraphEdgeDrawContext<E>, "painter"> {}
 export type GraphNodeDrawer<N = unknown> = Shared.GraphNodeDrawer<N, CanvasRenderingContext2D>;
-export type GraphEdgeDrawer<E = unknown> = Shared.GraphEdgeDrawer<E, CanvasRenderingContext2D, CanvasContextAlias>;
-export type GraphRendererOptions<E = unknown, N = unknown> = Shared.GraphRendererOptions<E, N, CanvasRenderingContext2D, CanvasContextAlias>;
+export type GraphEdgeDrawer<E = unknown> = (this: void, drawing: GraphEdgeDrawContext<E>) => void;
+export interface GraphRendererOptions<E = unknown, N = unknown>
+    extends Omit<Shared.GraphRendererOptions<E, N, CanvasRenderingContext2D>, "drawEdge"> {
+    readonly drawEdge?: GraphEdgeDrawer<E> | undefined;
+}
 export type GraphRenderer = Shared.Renderer<CanvasRenderingContext2D>;
 export type GraphRendererWithEdgeData<E> = Shared.DataRenderer<CanvasRenderingContext2D, E, unknown>;
 export type GraphRendererWithData<E, N> = Shared.DataRenderer<CanvasRenderingContext2D, E, N>;
 
-export const createGraphRenderer: Shared.GraphFactory<CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasContextAlias> = (options: unknown) => {
+// Prefer the painter-aware signatures for inline callbacks. A pre-typed Canvas
+// drawer needs its original signature for TypeScript to infer the edge data.
+type CanvasGraphFactory = Shared.GraphFactory<CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasContextAlias> & {
+    <E, N = unknown>(options: GraphRendererOptions<E, N>): GraphRendererWithData<E, N>;
+    (options: GraphRendererOptions): GraphRenderer;
+};
+export const createGraphRenderer: CanvasGraphFactory = (options: unknown) => {
     return createGraphRendererFor<CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasContextAlias>(options, (ctx, { width, height }, prepare) => {
         const bitmapWidth = dimension(ctx.canvas.width), bitmapHeight = dimension(ctx.canvas.height);
         if (width === 0 || height === 0 || bitmapWidth === 0 || bitmapHeight === 0) return;

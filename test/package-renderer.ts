@@ -6,16 +6,65 @@ import type { GridFrame } from '@grundyjs/algiviz/grid';
 import type { TreeFrame } from '@grundyjs/algiviz/tree';
 import type { ListFrame } from '@grundyjs/algiviz/list';
 import type { GraphFrame } from '@grundyjs/algiviz/graph';
-import { createArrayRenderer as canvasArray } from '@grundyjs/algiviz/canvas';
+import { createArrayRenderer as canvasArray, createSortRenderer } from '@grundyjs/algiviz/canvas';
 import { createArrayRenderer as svgArray } from '@grundyjs/algiviz/svg';
 import { createGridRenderer as canvasGrid } from '@grundyjs/algiviz/canvas/grid';
 import { createGridRenderer as svgGrid } from '@grundyjs/algiviz/svg/grid';
-import { createTreeRenderer as canvasTree, type TreeRenderOptions } from '@grundyjs/algiviz/canvas/tree';
+import { createTreeRenderer as canvasTree, type TreeRenderOptions, type TreeNodeDrawer,
+    type TreeNodeDrawContext, type TreeRendererOptions } from '@grundyjs/algiviz/canvas/tree';
 import { createTreeRenderer as svgTree } from '@grundyjs/algiviz/svg/tree';
 import { createListRenderer as canvasList } from '@grundyjs/algiviz/canvas/list';
 import { createListRenderer as svgList } from '@grundyjs/algiviz/svg/list';
-import { createGraphRenderer as canvasGraph } from '@grundyjs/algiviz/canvas/graph';
+import { createGraphRenderer as canvasGraph, type GraphEdgeDrawer, type GraphEdgeDrawContext,
+    type GraphRendererOptions } from '@grundyjs/algiviz/canvas/graph';
 import { createGraphRenderer as svgGraph } from '@grundyjs/algiviz/svg/graph';
+
+// 1.12.1 consumers can supply a renderer double and invoke Canvas callbacks themselves.
+export function checkCanvasCompatibility(ctx: CanvasRenderingContext2D, frame: ArrayFrame,
+    node: TreeNodeDrawContext<number>, edge: GraphEdgeDrawContext<string>,
+    drawNode: TreeNodeDrawer<number>, drawEdge: GraphEdgeDrawer<string>) {
+    const mock: ReturnType<typeof canvasArray> = { render() {} };
+    const sort: ReturnType<typeof createSortRenderer> = mock;
+    sort.render(ctx, frame);
+    const size = { width: 640, height: 320 };
+    canvasArray({ theme: 'dark' }).layout(frame, size);
+    createSortRenderer({ theme: 'light' }).layout(frame, size);
+
+    const branch: TreeNodeDrawContext<number> = {
+        ctx, view: node.view, center: node.center, radius: 16, outerRadius: 18, drawDefault() {}
+    };
+    const route: GraphEdgeDrawContext<string> = {
+        ctx, view: edge.view, curve: edge.curve, arrow: edge.arrow, drawStroke() {}, drawArrow() {}
+    };
+    drawNode(branch);
+    drawEdge(route);
+    const tree: TreeRendererOptions<number> = { theme: 'light', drawNode };
+    const graph: GraphRendererOptions<string> = { theme: 'dark', drawEdge };
+    tree.drawNode?.(branch);
+    graph.drawEdge?.(route);
+    const treeRenderer = canvasTree(tree);
+    const graphRenderer = canvasGraph(graph);
+    canvasTree({ theme: 'dark', drawNode });
+    canvasGraph({ theme: 'light', drawEdge });
+    // @ts-expect-error The legacy node drawer requires numeric node data.
+    treeRenderer.render(ctx, null as unknown as TreeFrame<string>, size);
+    // @ts-expect-error The legacy edge drawer requires string edge data.
+    graphRenderer.render(ctx, null as unknown as GraphFrame<unknown, number>, size);
+
+    // A renderer always supplies a painter. A legacy context alone cannot invoke these callbacks.
+    canvasTree<number>({ theme: 'dark', drawNode(drawing) {
+        drawing.painter.raw.fill();
+        drawing.ctx.fill();
+        // @ts-expect-error A manual Canvas fixture lacks the painter.
+        const incomplete: typeof drawing = branch;
+    } });
+    canvasGraph<string>({ theme: 'light', drawEdge(drawing) {
+        drawing.painter.raw.stroke();
+        drawing.ctx.stroke();
+        // @ts-expect-error A manual Canvas fixture lacks the painter.
+        const incomplete: typeof drawing = route;
+    } });
+}
 
 export function checkSwitch(canvas: HTMLCanvasElement, svg: SVGSVGElement, frame: ArrayFrame,
     grid: GridFrame<string>, tree: TreeFrame<number>) {

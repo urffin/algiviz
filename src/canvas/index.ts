@@ -11,12 +11,20 @@ export type {
 
 export { createArrayRenderer as createSortRenderer };
 
+interface CanvasArrayRenderer {
+    readonly layout?: ReturnType<typeof createArrayLayout>["layout"];
+    /** Omit size for bitmap coordinates, or supply a logical width and height. */
+    render(ctx: CanvasRenderingContext2D, frame: ArrayFrame, size?: ArrayRenderSize): void;
+}
+
 /** The caller owns bitmap sizing and must provide an unclipped context. */
+export function createArrayRenderer(options: ArrayRendererOptions): Readonly<Required<CanvasArrayRenderer>>;
+// ReturnType reads the last overload. In 1.12.1 a render-only implementation was sufficient.
+export function createArrayRenderer(options: ArrayRendererOptions): Readonly<CanvasArrayRenderer>;
 export function createArrayRenderer(options: ArrayRendererOptions) {
     const { layout, arrange } = createArrayLayout(options);
     return Object.freeze({
         layout,
-        /** Omit size for bitmap coordinates, or supply a logical width and height. */
         render(ctx: CanvasRenderingContext2D, frame: ArrayFrame, size: ArrayRenderSize | undefined = undefined): void {
             const { width: bitmapWidth, height: bitmapHeight } = ctx.canvas;
             if (bitmapWidth <= 0 || bitmapHeight <= 0) return;
