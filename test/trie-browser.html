@@ -54,10 +54,22 @@ try {
         change('#mode', mode);
         switchTo('svg');
         const car = point('car');
-        check(treeNode('car').querySelectorAll('circle').length === 2, 'Missing word outline');
-        switchTo('canvas');
-        stage.dispatchEvent(new win.PointerEvent('pointermove', { ...car, pointerType: 'mouse' }));
-        inspect('car');
+        const circles = treeNode('car').querySelectorAll('circle');
+        check(circles.length === 2, 'Missing word outline');
+        const ring = circles[1].getBoundingClientRect().right;
+        check(ring > circles[0].getBoundingClientRect().right, 'Outer ring must extend beyond the node');
+        for (const backend of ['svg', 'canvas']) {
+            switchTo(backend);
+            const hover = clientX => stage.dispatchEvent(new win.PointerEvent('pointermove', {
+                clientX, clientY: car.clientY, pointerType: 'mouse'
+            }));
+            hover(ring);
+            inspect('car');
+            hover(ring + 2);
+            check(tip.hidden, backend + ' hit outside double outline');
+            hover(car.clientX);
+            inspect('car');
+        }
         stage.dispatchEvent(new win.MouseEvent('click', car));
         stage.dispatchEvent(new win.PointerEvent('pointerleave'));
         switchTo('svg');

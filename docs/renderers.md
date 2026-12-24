@@ -174,6 +174,37 @@ const bitmap = canvasGraph(options);
 const vector = svgGraph(options);
 ```
 
+## Hit testing Tree and Graph nodes (repository build)
+
+The repository build adds `onNodeGeometry` and `hitTestNode`. They are not in npm 1.13.0.
+Pass the same callback to both renderer factories and replace the saved snapshot on each draw.
+
+```js
+import { hitTestNode } from '@grundyjs/algiviz/renderer';
+
+let geometry;
+const options = { theme: 'dark', onNodeGeometry(frame) { geometry = frame; } };
+
+// Both surfaces fill the same borderless stage.
+function nodeAt(stage, event) {
+    const box = stage.getBoundingClientRect();
+    if (!geometry || !box.width || !box.height) return;
+    return hitTestNode(geometry, {
+        x: (event.clientX - box.left) * geometry.size.width / box.width,
+        y: (event.clientY - box.top) * geometry.size.height / box.height
+    });
+}
+```
+
+Use logical coordinates without a device pixel ratio multiplier. The helper returns the
+original `NodeGeometry<View>` or `undefined` on a miss. The circle includes its
+`outerRadius` boundary, including the second outline in Tree. Where circles overlap,
+the last painted node with `presence > 0` wins, even during a fade.
+
+Pin a tooltip by ID. Look up that ID in each new snapshot after a switch, resize or
+seek and clear the pin when the node disappears. [Trie](../examples/trie.html) and
+[edge contraction](../examples/graph-contraction.html) share this [tooltip code](../examples/node-tooltip.mjs).
+
 ## Native access with painter.raw
 
 Use `painter.raw` when you need a native operation such as adding an SVG tooltip. Inline callbacks infer `CanvasRenderingContext2D` on Canvas and the current `SVGGElement` on SVG. In portable `Painter<Raw>`, `Raw` defaults to `unknown`.

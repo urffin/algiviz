@@ -1,5 +1,5 @@
 import {
-    createRendererSwitch, type Renderer, type CanvasRenderer, type SvgRenderer, type RenderSize, type Backend,
+    createRendererSwitch, hitTestNode, type Renderer, type CanvasRenderer, type SvgRenderer, type RenderSize, type Backend,
     type NodeGeometryFrame, type NodeGeometry
 } from '@grundyjs/algiviz/renderer';
 import type { ArrayFrame } from '@grundyjs/algiviz/array';
@@ -25,6 +25,10 @@ export function checkTreeGeometry(ctx: CanvasRenderingContext2D, svg: SVGSVGElem
         const node: TreeNodeGeometry<number> = snapshot.nodes[0]!;
         const shared: NodeGeometry<TreeNodeView<number>> = node;
         shared.view.node.data?.toFixed();
+        const hit: TreeNodeGeometry<number> | undefined = hitTestNode(snapshot, node.center);
+        hit?.view.node.data?.toFixed();
+        // @ts-expect-error A point can miss the tree.
+        const required: TreeNodeGeometry<number> = hitTestNode(snapshot, node.center);
         // @ts-expect-error Snapshot coordinates are read-only.
         node.center.x = 0;
         // @ts-expect-error The node order cannot be changed.
@@ -47,6 +51,10 @@ export function checkGraphGeometry(ctx: CanvasRenderingContext2D, svg: SVGSVGEle
         const node: GraphNodeGeometry<number> = snapshot.nodes[0]!;
         const shared: NodeGeometry<GraphNodeView<number>> = node;
         shared.view.node.data?.toFixed();
+        const hit: GraphNodeGeometry<number> | undefined = hitTestNode(snapshot, node.center);
+        hit?.view.node.data?.toFixed();
+        // @ts-expect-error Convert browser event coordinates to a logical point first.
+        hitTestNode(snapshot, { clientX: 1, clientY: 2 });
         // @ts-expect-error A retained snapshot cannot be mutated.
         node.outerRadius = 0;
     }

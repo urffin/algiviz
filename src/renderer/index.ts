@@ -1,10 +1,25 @@
 import { createCanvasViewport } from "../canvas/viewport.js";
-import type { Renderer, RenderSize } from "./types.js";
+import type { NodeGeometry, NodeGeometryFrame, Renderer, RenderSize } from "./types.js";
 
 export type { Renderer, RenderSize, NodeGeometry, NodeGeometryFrame } from "./types.js";
 export type CanvasRenderer<F, Options = never> = Renderer<CanvasRenderingContext2D, F, Options>;
 export type SvgRenderer<F, Options = never> = Renderer<SVGSVGElement, F, Options>;
 export type Backend = "canvas" | "svg";
+
+/** Find the topmost visible node at a logical point, including its outer outline. */
+export function hitTestNode<View>(
+    frame: NodeGeometryFrame<View>, point: Readonly<{ x: number; y: number }>
+): NodeGeometry<View> | undefined {
+    const { x, y } = point;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    for (let i = frame.nodes.length - 1; i >= 0; i--) {
+        const node = frame.nodes[i]!;
+        if (node.presence > 0 && Math.hypot(x - node.center.x, y - node.center.y) <= node.outerRadius) {
+            return node;
+        }
+    }
+    return undefined;
+}
 
 export interface RendererSwitchOptions<F, Options = never> {
     readonly canvas: { readonly element: HTMLCanvasElement; readonly renderer: CanvasRenderer<F, Options> };

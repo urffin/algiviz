@@ -1,3 +1,5 @@
+import { hitTestNode } from '@grundyjs/algiviz/renderer';
+
 export function createNodeTooltip(stage, tip, describe) {
     // Both surfaces fill the same stage. Pointer coordinates are CSS pixels, never bitmap pixels.
     let geometry, pinned, pointer;
@@ -6,10 +8,7 @@ export function createNodeTooltip(stage, tip, describe) {
         if (!geometry || !bounds.width || !bounds.height) return;
         const x = (clientX - bounds.left) * geometry.size.width / bounds.width;
         const y = (clientY - bounds.top) * geometry.size.height / bounds.height;
-        for (let i = geometry.nodes.length - 1; i >= 0; i--) {
-            const node = geometry.nodes[i];
-            if (Math.hypot(x - node.center.x, y - node.center.y) <= node.outerRadius) return node;
-        }
+        return hitTestNode(geometry, { x, y });
     }
 
     function refreshTip() {

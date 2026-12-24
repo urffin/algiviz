@@ -5,11 +5,13 @@
 <h1>Graph edge labels on Canvas and SVG</h1>
 <pre id="report" role="status">Running…</pre>
 <script type="importmap">
-{"imports":{"@grundyjs/algiviz/tree":"../dist/tree/index.js","@grundyjs/algiviz/canvas/tree":"../dist/canvas/tree.js","@grundyjs/algiviz/svg/tree":"../dist/svg/tree.js","@grundyjs/algiviz/svg/graph":"../dist/svg/graph.js","@grundyjs/algiviz/graph":"../dist/graph/index.js","@grundyjs/algiviz/canvas/graph":"../dist/canvas/graph.js","@grundyjs/algiviz/playback":"../dist/playback/index.js","@grundyjs/algiviz/player":"../dist/player/index.js"}}
+{"imports":{"@grundyjs/algiviz/renderer":"../dist/renderer/index.js","@grundyjs/algiviz/tree":"../dist/tree/index.js","@grundyjs/algiviz/canvas/tree":"../dist/canvas/tree.js","@grundyjs/algiviz/svg/tree":"../dist/svg/tree.js","@grundyjs/algiviz/svg/graph":"../dist/svg/graph.js","@grundyjs/algiviz/graph":"../dist/graph/index.js","@grundyjs/algiviz/canvas/graph":"../dist/canvas/graph.js","@grundyjs/algiviz/playback":"../dist/playback/index.js","@grundyjs/algiviz/player":"../dist/player/index.js"}}
 </script>
 <script type="module">
 import { createGraphRenderer as createSvgGraph } from '@grundyjs/algiviz/svg/graph';
 import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';
+import { hitTestNode } from '@grundyjs/algiviz/renderer';
+import { graphFrames, size as graphSize } from './graph-canvas-fixtures.mjs';
 import { createTimeline } from '@grundyjs/algiviz/playback';
 import { Player } from '@grundyjs/algiviz/player';
 import { ahoLabelFrames, denseAhoLabelFrames, denseAhoRendererOptions } from './graph-edge-label-fixtures.mjs';
@@ -35,6 +37,28 @@ function surface(width, height, dpr) {
     return { canvas, ctx, calls, pixels: () => ctx.getImageData(0, 0, canvas.width, canvas.height).data };
 }
 const same = (a, b) => a.every((value, i) => value === b[i]);
+function checkOverlap(check) {
+    const { motion } = graphFrames();
+    const { width, height } = graphSize;
+    const ctx = surface(width, height, 2).ctx;
+    ctx.scale(2, 2);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    let geometry;
+    const options = { theme: 'dark', onNodeGeometry: frame => { geometry = frame; } };
+    const canvasRenderer = createGraphRenderer(options), svgRenderer = createSvgGraph(options);
+    for (const progress of [0, .5, 1, .5, 0]) {
+        const frame = motion(progress);
+        for (const [renderer, target] of [[canvasRenderer, ctx], [svgRenderer, svg]]) {
+            renderer.render(target, frame, graphSize);
+            const [a, b] = geometry.nodes;
+            const hit = hitTestNode(geometry, a.center);
+            const overlap = progress === .5;
+            check(a.id === 'A' && b.id === 'B' && (a.center.x === b.center.x) === overlap &&
+                a.center.y === b.center.y && hit === (overlap ? b : a),
+                (target === svg ? 'SVG' : 'Canvas') + ' / crossing nodes at ' + progress);
+        }
+    }
+}
 const report = document.querySelector('#report');
 try {
     const renderer = createGraphRenderer({ theme: 'light', edgeLabels: { placement: 'auto' } });
@@ -180,6 +204,7 @@ try {
         player.dispose();
     }
     checkDrawing(check);
+    checkOverlap(check);
     await checkContraction(check);
     report.textContent = checks.length + ' checks passed\n' + checks.join('\n');
 } catch (error) {

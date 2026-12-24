@@ -174,6 +174,39 @@ const bitmap = canvasGraph(options);
 const vector = svgGraph(options);
 ```
 
+## Поиск узла Tree и Graph по точке (сборка из репозитория)
+
+В сборке из репозитория доступны `onNodeGeometry` и `hitTestNode`. В npm 1.13.0 их ещё нет.
+Передайте обеим фабрикам один колбэк и заменяйте сохранённый снимок при каждой отрисовке.
+
+```js
+import { hitTestNode } from '@grundyjs/algiviz/renderer';
+
+let geometry;
+const options = { theme: 'dark', onNodeGeometry(frame) { geometry = frame; } };
+
+// Обе поверхности заполняют один контейнер без рамки.
+function nodeAt(stage, event) {
+    const box = stage.getBoundingClientRect();
+    if (!geometry || !box.width || !box.height) return;
+    return hitTestNode(geometry, {
+        x: (event.clientX - box.left) * geometry.size.width / box.width,
+        y: (event.clientY - box.top) * geometry.size.height / box.height
+    });
+}
+```
+
+Используйте логические координаты без умножения на `devicePixelRatio`. Функция
+возвращает исходный объект `NodeGeometry<View>` или `undefined` при промахе.
+Область попадания включает границу `outerRadius` с учётом второго контура Tree.
+При перекрытии выбирается последний нарисованный узел с `presence > 0`,
+даже если он уже начал исчезать.
+
+Закрепляйте подсказку по ID. После переключения, изменения размеров или перемотки
+ищите ID в новом снимке и снимайте закрепление, когда узел исчезает.
+[Trie](../../examples/trie.html) и [стягивание ребра](../../examples/graph-contraction.html)
+используют [общий код подсказок](../../examples/node-tooltip.mjs).
+
 ## Прямой доступ через painter.raw
 
 Используйте `painter.raw`, когда нужна операция конкретного рендерера, например подсказка SVG. Для колбэков, переданных прямо в фабрику, TypeScript выводит `CanvasRenderingContext2D` у Canvas и текущий `SVGGElement` у SVG. У переносимого типа `Painter<Raw>` параметр `Raw` по умолчанию равен `unknown`.
