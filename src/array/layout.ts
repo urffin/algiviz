@@ -1,3 +1,4 @@
+import type { RenderSize } from "../renderer/types.js";
 import type { Item, ArraySnapshot } from "./types.js";
 import type { ArrayFrame } from "./timeline.js";
 import { createSceneRenderer, createSceneProjector, type Scene, type ObjectTransition, type SceneObject } from "../scene/index.js";
@@ -36,10 +37,7 @@ export interface ArrayRendererOptions {
 }
 
 /** Logical dimensions of the drawing area. */
-export interface ArrayRenderSize {
-    readonly width: number;
-    readonly height: number;
-}
+export interface ArrayRenderSize extends RenderSize {}
 
 function positions(state: ArraySnapshot): Map<string, { item: Item; index: number; held: boolean }> {
     const result = new Map<string, { item: Item; index: number; held: boolean }>();

@@ -11,8 +11,9 @@
         .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
         button, select { font: inherit; color: inherit; background: #1e293b; border: 1px solid #64748b; border-radius: 6px; padding: 6px 10px; }
         :focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
-        .stage > canvas, .stage > svg { display: block; width: 100%; height: auto; }
-        .stage > [hidden] { display: none; }
+        .stage { position: relative; }
+        .stage canvas { display: block; width: 100%; }
+        .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
         #frame { font-variant-numeric: tabular-nums; }
         #error { color: #fca5a5; }
     </style>
@@ -23,13 +24,13 @@
     <h1>One array, two renderers</h1>
     <p>Jump into the first swap, switch renderers, then use the timeline to seek backwards or forwards.</p>
     <div class="controls">
-        <label>Renderer <select id="backend"><option>Canvas</option><option>SVG</option></select></label>
+        <label>Renderer <select id="backend"><option value="canvas">Canvas</option><option value="svg">SVG</option></select></label>
         <button id="swap" type="button">During the first swap</button>
     </div>
     <div id="player">
         <div class="stage">
             <canvas width="720" height="360" role="img" aria-label="Bubble sort with Canvas"></canvas>
-            <svg viewBox="0 0 720 360" role="img" aria-label="Bubble sort with SVG" hidden></svg>
+            <svg viewBox="0 0 720 360" role="img" aria-label="Bubble sort with SVG" aria-hidden="true"></svg>
         </div>
     </div>
     <p id="frame"></p>
@@ -42,7 +43,7 @@
         "@grundyjs/algiviz/array": "../dist/array/index.js",
         "@grundyjs/algiviz/canvas": "../dist/canvas/index.js",
         "@grundyjs/algiviz/svg": "../dist/svg/index.js",
-        "@grundyjs/algiviz/canvas/viewport": "../dist/canvas/viewport.js",
+        "@grundyjs/algiviz/renderer": "../dist/renderer/index.js",
         "@grundyjs/algiviz/player": "../dist/player/index.js"
     }
 }

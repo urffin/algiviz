@@ -202,35 +202,67 @@ trace в одной сцене приложение должно раздели�
 
 ### Переключение Canvas и SVG
 
-**Пока не выпущено.** В точках входа `/canvas` и `/svg` есть фабрика
-`createArrayRenderer` с одинаковыми настройками. Создайте оба рендерера
-один раз. Передайте функцию `render` одному `Player`, а при переключении
-перерисуйте текущий кадр. [Демо](../../examples/array-renderers-demo.mjs)
-показывает это с `stepHistory`, перемоткой и изменением размеров Canvas.
+**Пока не выпущено.** Обе фабрики соответствуют интерфейсу
+`Renderer<Target, F, Options = never>` из `/renderer`. Метод
+`render(target, frame, size, options?)` отрисовывает целый кадр.
+`RenderSize` содержит логические размеры `width` и `height`. Типы
+`CanvasRenderer<F, Options>` и `SvgRenderer<F, Options>` задают контекст 2D
+и корневой элемент SVG соответственно. Если выбор рендерера постоянный,
+достаточно вызвать нужную фабрику напрямую.
+
+Для переключения во время работы создайте оба рендерера один раз.
+В [демо](../../examples/array-renderers-demo.mjs) есть выпадающий список,
+но вызвать `setBackend` можно из любого места приложения. Поместите Canvas
+и SVG в общий контейнер `.stage` внутри плеера. Оба элемента должны
+оставаться в документе без `hidden` и `display: none`.
+
+```css
+.stage { position: relative; }
+.stage canvas { display: block; width: 100%; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+```
 
 ```js
 import { createArrayRenderer as forCanvas } from '@grundyjs/algiviz/canvas';
 import { createArrayRenderer as forSvg } from '@grundyjs/algiviz/svg';
+import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
+import { Player } from '@grundyjs/algiviz/player';
 
 const options = {
     theme: 'dark',
     itemLabel: item => item.value === 5 ? 'five' : item.value === 4 ? '' : undefined
 };
-const canvasRenderer = forCanvas(options);
-const svgRenderer = forSvg(options);
-const size = { width: 720, height: 360 };
+const view = createRendererSwitch({
+    canvas: { element: canvas, renderer: forCanvas(options) },
+    svg: { element: svg, renderer: forSvg(options) },
+    initial: 'canvas',
+    size: { width: 720, height: 360 }
+});
 
-function render(frame) {
-    if (canvas.hidden) svgRenderer.render(svg, frame, size);
-    else canvasRenderer.render(ctx, frame, size);
-}
-
-function switchRenderer(name) {
-    canvas.hidden = name !== 'Canvas';
-    svg.toggleAttribute('hidden', name !== 'SVG');
-    if (player.frame) render(player.frame);
-}
+const player = new Player(host, {
+    viewport: stage, stepHistory: () => steps,
+    stepDurationMs: 650, finalHoldMs: 1000, render: view.render
+});
+player.start();
+view.setBackend('svg');
 ```
+
+Переключателю нужен DOM-элемент Canvas с контекстом 2D даже при выбранном SVG.
+Он сохраняет возможность измерять Canvas, управляет видимостью и `aria-hidden`,
+а для изменения размеров и плотности пикселей использует
+[CanvasViewport](canvas-viewport.md). По умолчанию `backend` равен `'canvas'`.
+Рисует только выбранный рендерер. Переключатель хранит ссылки на последний
+кадр и его параметры. Не изменяйте их после передачи. Смена рендерера и
+`view.redraw()` повторяют отрисовку без чтения следующего шага и повторного
+вызова обработчика Player. При нулевой ширине контейнера отрисовка откладывается
+до появления измеримой ширины. Вместе с `player.dispose()` вызовите
+`view.dispose()`, чтобы отключить наблюдение и освободить кадр.
+
+Фиксированный размер сохраняет пропорции логической области. Для адаптивного
+Grid передайте `size: (width, frame) => ({ width, height: width * frame.current.grid.rows / frame.current.grid.columns })`.
+Оба размера должны быть конечными положительными числами. Для Tree вызовите
+`view.render(frame, { doubleOutlineNodeIds: ['n1'] })`. При изменении размера
+и переключении сохраняются параметры последнего вызова `render`.
 
 Для SVG выделите отдельный корневой элемент `<svg>`. Метод
 `render(svg, frame, size)` задаёт область `viewBox` с началом в (0, 0)

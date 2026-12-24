@@ -122,6 +122,7 @@ test('new entry points do not import any bundled algorithms', () => {
         const text = readFileSync(url, 'utf8');
         for (const match of text.matchAll(/from\s+["'](\.[^"']+)["']/g)) visit(new URL(match[1], url));
     }
+    visit(new URL('../dist/renderer/index.js', import.meta.url));
     visit(new URL('../dist/array/index.js', import.meta.url));
     visit(new URL('../dist/playback/index.js', import.meta.url));
     visit(new URL('../dist/scene/index.js', import.meta.url));

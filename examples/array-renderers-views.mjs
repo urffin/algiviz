@@ -1,3 +1,4 @@
+import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
 import { createArrayRenderer as createCanvasArrayRenderer } from '@grundyjs/algiviz/canvas';
 import { createArrayRenderer as createSvgArrayRenderer } from '@grundyjs/algiviz/svg';
 
@@ -7,17 +8,12 @@ function itemLabel(item) {
     return undefined;
 }
 
-export function createArrayViews(viewport, svg) {
+export function createArrayView(canvas, svg, initial = 'canvas') {
     const options = { theme: 'dark', colors: { text: '#e5e7eb' }, itemLabel };
-    const canvasRenderer = createCanvasArrayRenderer(options);
-    const svgRenderer = createSvgArrayRenderer(options);
-    const size = svg.viewBox.baseVal;
-    return {
-        Canvas(frame) {
-            if (viewport.resize(width => width * size.height / size.width)) {
-                canvasRenderer.render(viewport.context, frame, size);
-            }
-        },
-        SVG(frame) { svgRenderer.render(svg, frame, size); }
-    };
+    return createRendererSwitch({
+        canvas: { element: canvas, renderer: createCanvasArrayRenderer(options) },
+        svg: { element: svg, renderer: createSvgArrayRenderer(options) },
+        size: svg.viewBox.baseVal,
+        initial
+    });
 }

@@ -62,6 +62,7 @@ try {
     if (installed.version !== pkg.version) throw new Error("Installed version differs from packed version");
     await copyFile(join(root, "test/package-consumer.ts"), join(workspace, "consumer.ts"));
     await copyFile(join(root, "test/package-player.ts"), join(workspace, "player.ts"));
+    await copyFile(join(root, "test/package-renderer.ts"), join(workspace, "renderer.ts"));
     await copyFile(join(root, "test/package-viewport.ts"), join(workspace, "viewport.ts"));
     await copyFile(join(root, "test/package-worker.ts"), join(workspace, "worker.ts"));
     await copyFile(join(root, "test/package-worker-runtime.ts"), join(workspace, "worker-runtime.ts"));
@@ -112,7 +113,7 @@ try {
         const domConfig = join(workspace, `tsconfig.dom.${resolution}.json`);
         await writeFile(domConfig, JSON.stringify({
             compilerOptions: { ...compilerOptions, lib: ["ES2022", "DOM"], noEmitOnError: true, outDir },
-            files: ["consumer.ts", "custom-objects.ts", "player.ts", "viewport.ts", "worker.ts", "graph.ts", "graph-canvas.ts", "tree.ts", "tree-canvas.ts", "grid.ts", "grid-canvas.ts", "list.ts", "list-player.ts", "list-canvas.ts"]
+            files: ["consumer.ts", "custom-objects.ts", "player.ts", "viewport.ts", "renderer.ts", "worker.ts", "graph.ts", "graph-canvas.ts", "tree.ts", "tree-canvas.ts", "grid.ts", "grid-canvas.ts", "list.ts", "list-player.ts", "list-canvas.ts"]
         }));
         execFileSync(process.execPath, [compiler, "-p", domConfig], { stdio: "inherit" });
         execFileSync(process.execPath, [join(workspace, outDir, "consumer.js")], { cwd: workspace, stdio: "inherit" });
@@ -139,8 +140,11 @@ try {
         .replace("../examples/minimal.mjs", "./minimal.mjs");
     await writeFile(join(workspace, "minimal.test.mjs"), minimalTest);
     execFileSync(process.execPath, ["--test", join(workspace, "minimal.test.mjs")], { cwd: workspace, stdio: "inherit" });
+    for (const name of ["viewport-fixture.mjs", "renderer-switch.test.mjs", "grid-canvas-fixtures.mjs",
+        "tree-canvas-fixtures.mjs", "graph-canvas-context.mjs", "svg-root.mjs"])
+        await copyFile(join(root, "test", name), join(workspace, name));
     await copyFile(join(root, "test/canvas-viewport.test.mjs"), join(workspace, "viewport.test.mjs"));
-    execFileSync(process.execPath, ["--test", join(workspace, "viewport.test.mjs")], { cwd: workspace, stdio: "inherit" });
+    execFileSync(process.execPath, ["--test", join(workspace, "viewport.test.mjs"), join(workspace, "renderer-switch.test.mjs")], { cwd: workspace, stdio: "inherit" });
     await copyFile(join(root, "test/playback-reentrancy.test.mjs"), join(workspace, "playback-reentrancy.test.mjs"));
     execFileSync(process.execPath, ["--unhandled-rejections=strict", "--test", join(workspace, "playback-reentrancy.test.mjs")], { cwd: workspace, stdio: "inherit" });
     await copyFile(join(root, "test/async-source.test.mjs"), join(workspace, "async-source.test.mjs"));

@@ -18,6 +18,7 @@ const expected = {
     'svg/list': ['createListRenderer'],
     'svg/grid': ['createGridRenderer'],
     player: ['Player'],
+    renderer: ['createRendererSwitch'],
     'canvas/viewport': ['createCanvasViewport'],
     worker: ['createWorkerSourceFactory', 'WorkerSourceError'],
     'worker/runtime': ['exposeWorkerSource'],

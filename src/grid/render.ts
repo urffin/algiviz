@@ -1,3 +1,4 @@
+import type { RenderSize } from "../renderer/types.js";
 import type { GridCellView, GridSnapshot, GridFrame } from "./types.js";
 import { record, text } from "./validation.js";
 import { gridSnapshot, gridViews } from "./state.js";
@@ -30,10 +31,7 @@ export interface GridRendererOptions<Value = unknown> {
     readonly cellCaptions?: "auto" | "hidden" | undefined;
     readonly path?: "visible" | "hidden" | undefined;
 }
-export interface GridRenderSize {
-    readonly width: number;
-    readonly height: number;
-}
+export interface GridRenderSize extends RenderSize {}
 
 export interface GridPlan {
     colors: GridPalette;

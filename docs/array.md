@@ -196,35 +196,65 @@ Mutating retained snapshots is unsupported.
 
 ### Switching between Canvas and SVG
 
-**Unreleased.** Both `/canvas` and `/svg` export a `createArrayRenderer`
-factory with the same options. Create both renderers once. Pass `render`
-to a single `Player` and redraw its current frame on each switch. The
-[demo](../examples/array-renderers-demo.mjs) shows this with `stepHistory`,
-seeking and Canvas resizing.
+**Unreleased.** Both factories implement the structural type
+`Renderer<Target, F, Options = never>` from `/renderer`. Its method
+`render(target, frame, size, options?)` draws a complete frame. `RenderSize`
+contains logical `width` and `height`. The aliases `CanvasRenderer<F, Options>`
+and `SvgRenderer<F, Options>` specify a 2D context and an SVG root respectively.
+For a fixed backend, use the appropriate factory directly.
+
+To change the backend at runtime, bind both renderers once. The
+[demo](../examples/array-renderers-demo.mjs) uses a selector, but any application
+code can call `setBackend`. Put the canvas and SVG in the same `.stage` inside
+the player. Keep both in the document without `hidden` or `display: none`.
+
+```css
+.stage { position: relative; }
+.stage canvas { display: block; width: 100%; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+```
 
 ```js
 import { createArrayRenderer as forCanvas } from '@grundyjs/algiviz/canvas';
 import { createArrayRenderer as forSvg } from '@grundyjs/algiviz/svg';
+import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
+import { Player } from '@grundyjs/algiviz/player';
 
 const options = {
     theme: 'dark',
     itemLabel: item => item.value === 5 ? 'five' : item.value === 4 ? '' : undefined
 };
-const canvasRenderer = forCanvas(options);
-const svgRenderer = forSvg(options);
-const size = { width: 720, height: 360 };
+const view = createRendererSwitch({
+    canvas: { element: canvas, renderer: forCanvas(options) },
+    svg: { element: svg, renderer: forSvg(options) },
+    initial: 'canvas',
+    size: { width: 720, height: 360 }
+});
 
-function render(frame) {
-    if (canvas.hidden) svgRenderer.render(svg, frame, size);
-    else canvasRenderer.render(ctx, frame, size);
-}
-
-function switchRenderer(name) {
-    canvas.hidden = name !== 'Canvas';
-    svg.toggleAttribute('hidden', name !== 'SVG');
-    if (player.frame) render(player.frame);
-}
+const player = new Player(host, {
+    viewport: stage, stepHistory: () => steps,
+    stepDurationMs: 650, finalHoldMs: 1000, render: view.render
+});
+player.start();
+view.setBackend('svg');
 ```
+
+The switch uses a DOM canvas with a 2D context even when SVG is selected.
+It keeps the canvas measurable, manages visibility and `aria-hidden`, and uses
+[CanvasViewport](canvas-viewport.md) for sizing and pixel ratio changes.
+The default `backend` is `'canvas'`. The switch draws only the selected surface.
+It retains the latest frame and its options by reference. Keep both immutable.
+Changing the backend or calling `view.redraw()` replays that frame without
+advancing the source or triggering another Player render. If the container has
+no width, drawing waits until the next measurable resize.
+Call `view.dispose()` alongside `player.dispose()` to stop observation and
+release the frame.
+
+A fixed size preserves the logical aspect ratio. For a responsive Grid pass
+`size: (width, frame) => ({ width, height: width * frame.current.grid.rows / frame.current.grid.columns })`.
+Both dimensions must be positive and finite. For Tree use
+`view.render(frame, { doubleOutlineNodeIds: ['n1'] })`. These options are reused on
+resize and switch until the next `render` call.
 
 Use a dedicated `<svg>` root. Calling `render(svg, frame, size)` sets a
 zero-origin `viewBox` and replaces the root's children on every draw.

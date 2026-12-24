@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>AlgiViz · Array renderer switch checks</title>
+<h1>Array · Canvas and SVG</h1>
+<p role="status">Running…</p>
+<ol></ol>
+<iframe title="Array player" width="960" height="780"></iframe>
+<script type="module">
+import { timing } from '../examples/player-settings.mjs';
+
+const report = document.querySelector('[role=status]');
+const iframe = document.querySelector('iframe');
+const list = document.querySelector('ol');
+function check(ok, name) {
+    if (!ok) throw Error(name);
+    const row = document.createElement('li');
+    row.textContent = name;
+    list.append(row);
+}
+
+try {
+    const loaded = new Promise(resolve => iframe.addEventListener('load', resolve, { once: true }));
+    iframe.src = '../examples/array-renderers.html';
+    await loaded;
+    const doc = iframe.contentDocument, win = iframe.contentWindow;
+    const find = selector => doc.querySelector(selector);
+    const canvas = find('canvas'), svg = find('.stage svg'), backend = find('#backend');
+    const player = find('.algiviz-player');
+    const action = name => find('[data-action="' + name + '"]');
+    const tick = () => new Promise(resolve => win.requestAnimationFrame(resolve));
+    const status = () => find('#frame').textContent;
+    function change(name) {
+        const before = status(), time = action('seek').value, phase = player.dataset.phase;
+        backend.value = name;
+        backend.dispatchEvent(new win.Event('change', { bubbles: true }));
+        if (find('.algiviz-player') !== player || status() !== before || player.dataset.phase !== phase ||
+            time !== action('seek').value || find('#error').textContent) throw Error('Playback changed on switch');
+        for (const surface of [svg, canvas]) {
+            const hidden = surface.localName !== name;
+            if (surface.getAttribute('aria-hidden') !== String(hidden) ||
+                win.getComputedStyle(surface).visibility !== (hidden ? 'hidden' : 'visible')) throw Error('Surface visibility');
+        }
+    }
+    function seek(step) {
+        const slider = action('seek');
+        slider.value = String(step * timing.stepDurationMs);
+        slider.dispatchEvent(new win.Event('input', { bubbles: true }));
+    }
+    for (const width of [960, 390]) {
+        const label = width + 'px · ';
+        iframe.width = String(width);
+        await tick(); await tick(); await tick();
+        action('play').click();
+        change('svg');
+        await tick();
+        change('canvas');
+        action('play').click();
+        check(player.dataset.phase === 'paused', label + 'switch during playback');
+        find('#swap').click();
+        const bitmap = canvas.toDataURL(), swap = status();
+        check(swap.includes('swap') && swap.endsWith('35%'), label + 'partial swap at 35%');
+        change('svg');
+        const markup = svg.innerHTML;
+        const labels = [...svg.querySelectorAll('[data-label]')].map(n => n.textContent).sort();
+        check(labels.join(',') === '1,2,five', label + 'itemLabel overrides and suppression');
+        check(svg.viewBox.baseVal.width === 720 && svg.viewBox.baseVal.height === 360 &&
+            canvas.width === Math.round(canvas.getBoundingClientRect().width * win.devicePixelRatio) &&
+            Math.abs(svg.getBoundingClientRect().height - canvas.getBoundingClientRect().height) < 1,
+            label + 'logical size, DPR and CSS height');
+        seek(7);
+        const pass = svg.innerHTML;
+        change('canvas');
+        action('next').click();
+        action('previous').click();
+        change('svg');
+        check(status().startsWith('Step 7 ') && svg.innerHTML === pass, label + 'previous restores pass');
+        seek(0);
+        find('#swap').click();
+        check(status() === swap && svg.innerHTML === markup, label + 'rewind restores exact SVG');
+        change('canvas');
+        check(canvas.toDataURL() === bitmap, label + 'rewind restores exact bitmap');
+        change('svg');
+        iframe.width = String(width - 50);
+        await tick(); await tick(); await tick();
+        check(status() === swap && svg.innerHTML === markup &&
+            Math.abs(svg.getBoundingClientRect().width / svg.getBoundingClientRect().height - 2) < .01,
+            label + 'resize while SVG is active');
+        change('canvas');
+        action('restart').click();
+        check(status().startsWith('Step 0 '), label + 'restart');
+    }
+    report.textContent = list.children.length + ' checks passed';
+} catch (error) {
+    report.textContent = 'FAILED: ' + error.stack;
+}
+</script>
+</html>

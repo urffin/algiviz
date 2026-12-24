@@ -6,6 +6,7 @@
   "files": [
     "dist/array",
     "dist/drawing",
+    "dist/renderer",
     "dist/graph",
     "dist/tree",
     "dist/grid",
@@ -56,6 +57,11 @@
       "types": "./dist/player/index.d.ts",
       "import": "./dist/player/index.js",
       "default": "./dist/player/index.js"
+    },
+    "./renderer": {
+      "types": "./dist/renderer/index.d.ts",
+      "import": "./dist/renderer/index.js",
+      "default": "./dist/renderer/index.js"
     },
     "./canvas/viewport": {
       "types": "./dist/canvas/viewport.d.ts",

@@ -1,3 +1,4 @@
+import type { RenderSize } from "../renderer/types.js";
 import type { NodeDrawing, EdgeDrawing } from "../drawing/index.js";
 import type { Frame } from "../playback/types.js";
 import type { GraphNodeView, GraphEdgeView, GraphSnapshot } from "./types.js";
@@ -48,10 +49,7 @@ export interface GraphRendererOptions<E = unknown, N = unknown, Raw = unknown, L
     readonly edgeBend?: GraphEdgeBender<E> | undefined;
     readonly nodeRadius?: number | undefined;
 }
-export interface GraphRenderSize {
-    readonly width: number;
-    readonly height: number;
-}
+export interface GraphRenderSize extends RenderSize {}
 
 export interface Renderer<Surface> {
     render<N, E, Event>(surface: Surface, frame: Frame<GraphSnapshot<N, E>, Event>, size: GraphRenderSize): void;

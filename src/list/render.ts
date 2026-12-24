@@ -1,3 +1,4 @@
+import type { RenderSize } from "../renderer/types.js";
 import type { ListInput, ListPosition, ListSnapshot, ListNodeView, ListFrame } from "./types.js";
 import { coordinate, model, record, string, text } from "./validation.js";
 import { captureListScene } from "./scene.js";
@@ -33,10 +34,7 @@ export interface ListRendererOptions<Value = unknown> {
     readonly nullPointers?: "visible" | "hidden" | undefined;
     readonly nodeCaptions?: "auto" | "hidden" | undefined;
 }
-export interface ListRenderSize {
-    readonly width: number;
-    readonly height: number;
-}
+export interface ListRenderSize extends RenderSize {}
 const palettes: Readonly<Record<"light" | "dark", ListPalette>> = {
     light: {
         background: "#f8fafc", node: "#e2e8f0", border: "#94a3b8", text: "#0f172a", caption: "#475569",

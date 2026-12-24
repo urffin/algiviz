@@ -12,6 +12,7 @@
     "scene-types.ts",
     "package-player.ts",
     "package-viewport.ts",
+    "package-renderer.ts",
     "package-graph.ts",
     "../examples/minimal.mjs",
     "../examples/custom-objects.ts",

@@ -1,3 +1,4 @@
+import type { RenderSize } from "../renderer/types.js";
 import type { Painter, NodeDrawing, EdgeDrawing } from "../drawing/index.js";
 import type { Frame } from "../playback/types.js";
 import type { TreeInput, TreePosition, TreeKind, TreeSnapshot, TreeNodeView, TreeLinkView } from "./types.js";
@@ -38,7 +39,7 @@ export interface TreeRendererOptions<N = unknown, L = unknown, Raw = unknown, Le
     readonly nodeRadius?: number | undefined;
     readonly nodeLabelFont?: string | undefined;
 }
-export interface TreeRenderSize { readonly width: number; readonly height: number }
+export interface TreeRenderSize extends RenderSize {}
 export interface TreeRenderOptions {
     readonly doubleOutlineNodeIds?: readonly string[] | undefined;
 }

@@ -46,6 +46,7 @@ const sources = {
     graphCanvasDynamic: `${existing}\nexport async function loadGraphCanvas() { return import('@grundyjs/algiviz/canvas/graph'); }`,
     graph: "export { createGraphTrace, graphScene } from '@grundyjs/algiviz/graph';",
     graphDynamic: `${existing}\nexport async function loadGraph() { return import('@grundyjs/algiviz/graph'); }`,
+    renderer: "export { createRendererSwitch } from '@grundyjs/algiviz/renderer';",
     viewport: "export { createCanvasViewport } from '@grundyjs/algiviz/canvas/viewport';",
     viewportDynamic: `${existing}\nexport async function loadCanvasViewport() { return import('@grundyjs/algiviz/canvas/viewport'); }`,
     static: `${existing}\nexport { Player } from '@grundyjs/algiviz/player';`,
@@ -232,7 +233,7 @@ try {
                 assert.ok(workerModules.some(path => path.endsWith('/player/player.js')));
                 assert.equal(workerModules.some(path => path.endsWith('/worker/runtime.js')), false);
             }
-            if (name !== 'viewport') assert.equal(initialModules.some(path => path.endsWith('/dist/canvas/viewport.js')), false, `${name}: viewport in initial graph`);
+            if (name !== 'viewport' && name !== 'renderer') assert.equal(initialModules.some(path => path.endsWith('/dist/canvas/viewport.js')), false, `${name}: viewport in initial graph`);
             if (name !== 'static') {
                 assert.equal(initialModules.some(path => path.includes('/dist/player/')), false, `${name}: UI in initial graph`);
                 for (const key of result.initial)
@@ -247,6 +248,11 @@ try {
             if (name === 'static' || name === 'dynamic') {
                 const oldUi = await bundle(withoutViewport, name, minify, code);
                 assert.deepEqual(result.files, oldUi.files, 'Existing UI bundle changed with viewport files present');
+            }
+            assert.equal(allModules.some(path => path.endsWith('/dist/renderer/index.js')), name === 'renderer');
+            if (name === 'renderer') {
+                assert.deepEqual(allModules.filter(path => path.includes('/dist/')).map(path => path.split('/dist/')[1]).sort(),
+                    ['canvas/viewport.js', 'renderer/index.js']);
             }
             if (name === 'viewport') {
                 const modules = Object.values(result.outputs).flatMap(output => Object.keys(output.inputs)).filter(path => path.includes('/dist/'));
