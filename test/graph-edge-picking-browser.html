@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlgiViz · Выбор рёбер</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f3f5f8; color: #172941; font: 16px/1.5 system-ui; accent-color: #087c72 }
+main { max-width: 1050px; margin: auto; padding: 4vh 20px }
+h1 { margin: 6px 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.035em }
+p { margin: 6px 0 18px; color: #495c72 }
+header, form, figcaption, footer, label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+header, figcaption, footer { justify-content: space-between }
+header { color: #087268; font-weight: 700 }
+header span { font-size: 13px; font-weight: 500; color: #495c72 }
+form { gap: 12px 24px; margin-bottom: 16px }
+select { padding: 8px; max-width: 100%; font: inherit; background: white; color: inherit; border: 1px solid #b5c3d3; border-radius: 6px }
+input { margin: 0; width: 18px; height: 18px }
+input[type=range] { width: 110px }
+section { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); gap: 16px }
+figure { margin: 0; background: white; border: 1px solid #d5dde6; border-radius: 12px; overflow: hidden }
+figcaption { padding: 12px 16px; font-weight: 650; border-bottom: 1px solid #e3e8ee }
+output { color: #a63513; font-size: 14px }
+.stage { position: relative; margin: auto; cursor: crosshair }
+.stage > * { width: 100%; height: auto; display: block }
+.stage .overlay { position: absolute; inset: 0; pointer-events: none }
+footer { margin: 14px 0; font: 14px ui-monospace, monospace; color: #087268 }
+[hidden] { display: none }
+</style>
+<main>
+<header>AlgiViz <span>Graph · hitTestEdge</span></header>
+<h1>Выбор рёбер</h1>
+<p>Наведите указатель или коснитесь графа. Обе панели проверят одну и ту же точку.</p>
+<form>
+<select id="scene" aria-label="Граф">
+<option value="routes">Петли и параллельные рёбра</option>
+<option value="reroute">Смена конца ребра</option>
+<option value="dense">Выноски Ахо — Корасика</option>
+</select>
+<label>Допуск <input id="margin" type="range" min="0" max="12" value="4"><span id="amount"></span></label>
+<label><input id="arrows" type="checkbox" checked>Стрелки</label>
+<label hidden><input id="mask" type="checkbox" checked>Учитывать плашки</label>
+<label hidden>Переход <input id="progress" type="range" min="0" max="100" value="50"><span id="percent"></span></label>
+</form>
+<section>
+<figure><figcaption>Canvas <output></output></figcaption><div class="stage"><canvas></canvas></div></figure>
+<figure><figcaption>SVG <output></output></figcaption><div class="stage"><svg></svg></div></figure>
+</section>
+<footer><span id="coords"></span><span id="check"></span></footer>
+<p id="hint"></p>
+</main>
+<script type="importmap">
+{"imports":{
+    "@grundyjs/algiviz/graph":"../dist/graph/index.js",
+    "@grundyjs/algiviz/canvas/graph":"../dist/canvas/graph.js",
+    "@grundyjs/algiviz/svg/graph":"../dist/svg/graph.js",
+    "@grundyjs/algiviz/renderer":"../dist/renderer/index.js",
+    "@grundyjs/algiviz/playback":"../dist/playback/index.js"
+}}
+</script>
+<script type="module" src="./graph-edge-picking-browser.mjs"></script>
+</html>

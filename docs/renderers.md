@@ -2,7 +2,7 @@
 
 [Русский](ru/renderers.md) · [Examples](examples.md) · [Canvas viewport](canvas-viewport.md)
 
-Use `npm install @grundyjs/algiviz@1.14.0` for the examples. To run the repository demos, run `npm run build` in the checkout and serve its root over HTTP.
+Use `npm install @grundyjs/algiviz@1.15.0` for the examples. To run the repository demos, run `npm run build` in the checkout and serve its root over HTTP.
 
 ## Choose a renderer
 
@@ -41,7 +41,7 @@ Pass the same theme, colors and presentation callbacks to both factories in a pa
 
 ## Using /renderer without a DOM
 
-Since 1.14.0, `Renderer`, the geometry types and `hitTestNode` work with
+`Renderer`, the geometry types, `hitTestNode` and `hitTestEdge` work with
 `"lib": ["ES2022"]` or `"lib": ["ES2022", "WebWorker"]`. For example, look up
 a prefix in a saved frame using logical coordinates.
 
@@ -224,6 +224,23 @@ the last painted node with `presence > 0` wins, even during a fade.
 Pin a tooltip by ID. Look up that ID in each new snapshot after a switch, resize or
 seek and clear the pin when the node disappears. [Trie](../examples/trie.html) and
 [edge contraction](../examples/graph-contraction.html) share this [tooltip code](../examples/node-tooltip.mjs).
+
+## Picking Graph edges
+
+**Since 1.15.0.** `hitTestEdge(frame, point, options?)` from `/renderer` returns the original
+`EdgeGeometry<View>` from an [edge snapshot](graph-api.md#edge-geometry) or
+`undefined`. The function and its types `EdgeGeometryFrame<View, NodeView>`
+and `EdgeHitTestOptions` work without the DOM.
+
+Use logical coordinates as for node picking. The default `tolerance` is 0.
+Supply a finite nonnegative number to extend the stroke by that many logical
+pixels on each side. Dashed lines have a continuous hit area. Arrowheads
+include their boundary and use no extra tolerance. Set `arrows: false` to
+ignore them. Outside the viewport, on nodes or on label backgrounds, no edge
+is selected. Text and leader lines add no hit area.
+
+At crossings, the last painted direct hit wins. Otherwise the closest stroke
+boundary within tolerance wins, with paint order breaking ties.
 
 ## Native access with painter.raw
 

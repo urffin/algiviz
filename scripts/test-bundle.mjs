@@ -47,6 +47,7 @@ const sources = {
     graph: "export { createGraphTrace, graphScene } from '@grundyjs/algiviz/graph';",
     graphDynamic: `${existing}\nexport async function loadGraph() { return import('@grundyjs/algiviz/graph'); }`,
     renderer: "export { createRendererSwitch } from '@grundyjs/algiviz/renderer';",
+    hitTestEdge: "export { hitTestEdge } from '@grundyjs/algiviz/renderer';",
     viewport: "export { createCanvasViewport } from '@grundyjs/algiviz/canvas/viewport';",
     viewportDynamic: `${existing}\nexport async function loadCanvasViewport() { return import('@grundyjs/algiviz/canvas/viewport'); }`,
     static: `${existing}\nexport { Player } from '@grundyjs/algiviz/player';`,
@@ -249,7 +250,15 @@ try {
                 const oldUi = await bundle(withoutViewport, name, minify, code);
                 assert.deepEqual(result.files, oldUi.files, 'Existing UI bundle changed with viewport files present');
             }
-            assert.equal(allModules.some(path => path.endsWith('/dist/renderer/index.js')), name === 'renderer');
+            if (name === 'hitTestEdge') {
+                // esbuild can list a pure re-export in the metafile with zero contributed bytes.
+                const emitted = Object.values(result.outputs).flatMap(output => Object.entries(output.inputs))
+                    .filter(([path, input]) => path.includes('/dist/') && input.bytesInOutput > 0);
+                assert.deepEqual(emitted.map(([path]) => path.split('/dist/')[1]),
+                    ['renderer/hit-test.js']);
+            } else {
+                assert.equal(allModules.some(path => path.endsWith('/dist/renderer/index.js')), name === 'renderer');
+            }
             if (name === 'renderer') {
                 assert.deepEqual(allModules.filter(path => path.includes('/dist/')).map(path => path.split('/dist/')[1]).sort(),
                     ['canvas/viewport.js', 'renderer/index.js']);

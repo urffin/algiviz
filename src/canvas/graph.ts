@@ -29,7 +29,7 @@ export const createGraphRenderer: CanvasGraphFactory = (options: unknown) => {
         if (width === 0 || height === 0 || bitmapWidth === 0 || bitmapHeight === 0) return;
         const sx = bitmapWidth / width, sy = bitmapHeight / height;
         if (![sx, sy].every(value => Number.isFinite(value) && value > 0)) throw new RangeError("Graph bitmap transform is not representable");
-        const { edges, nodes, radius, colors, drawEdge, drawNode, measure, topologyTransitions } = prepare();
+        const { edges, nodes, radius, colors, drawEdge, drawNode, measure, topologyTransitions, recordEdge } = prepare();
         ctx.save();
         let failed = false, primary: unknown;
         try {
@@ -64,8 +64,10 @@ export const createGraphRenderer: CanvasGraphFactory = (options: unknown) => {
                 if (drawEdge === undefined) {
                     stroke(edge);
                     arrowhead(edge);
+                    recordEdge?.(edge, true, true);
                 } else if (edge.presence > 0) {
                     const { curve, arrow } = edge;
+                    let stroked = false, arrowDrawn = false;
                     withDrawCallback(ctx, (assertActive, painter) => {
                         drawEdge({ ctx, painter, view: edge.view, curve, arrow,
                             drawStroke(options) {
@@ -74,13 +76,16 @@ export const createGraphRenderer: CanvasGraphFactory = (options: unknown) => {
                                 ctx.globalAlpha = edge.presence; ctx.strokeStyle = edge.color; ctx.lineWidth = lineWidth;
                                 ctx.setLineDash(pattern); ctx.lineDashOffset = 0;
                                 stroke(edge);
+                                stroked = true;
                             },
                             drawArrow() {
                                 assertActive();
                                 ctx.globalAlpha = edge.presence; ctx.fillStyle = edge.color;
                                 arrowhead(edge);
+                                arrowDrawn = true;
                             } });
                     });
+                    recordEdge?.(edge, stroked, arrowDrawn);
                 }
                 if (!labels && edge.text) { ctx.fillStyle = colors.text; ctx.fillText(edge.text, edge.label.x, edge.label.y); }
             }

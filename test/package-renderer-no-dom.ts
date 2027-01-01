@@ -1,5 +1,6 @@
 import {
-    hitTestNode, type Renderer, type NodeGeometry, type NodeGeometryFrame,
+    hitTestNode, hitTestEdge, type Renderer, type NodeGeometry, type NodeGeometryFrame,
+    type EdgeGeometryFrame, type EdgeGeometry, type EdgeHitTestOptions,
     type CanvasRenderer, type SvgRenderer, type RendererSwitchOptions
 } from '@grundyjs/algiviz/renderer';
 
@@ -12,6 +13,11 @@ const render: Renderer<string[], NodeGeometryFrame<View>> = {
     }
 };
 render.render([], { size: { width: 10, height: 10 }, nodes: [] }, { width: 10, height: 10 });
+
+export function pick(frame: EdgeGeometryFrame<View>, options?: EdgeHitTestOptions) {
+    const edge: EdgeGeometry<View> | undefined = hitTestEdge(frame, { x: 1, y: 2 }, options);
+    return edge?.view.prefix;
+}
 
 type Unavailable<T extends never> = T;
 export type MissingTargets = [

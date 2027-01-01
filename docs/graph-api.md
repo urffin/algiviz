@@ -363,6 +363,46 @@ The factory takes edge data first, then node data. The same options work with
   absent. [Browser checks](../test/graph-edge-labels-browser.html) cover switching
   and rewind in both playback modes.
 
+## Edge geometry
+
+Since 1.15.0 both Graph factories accept `onEdgeGeometry`. Keep the latest snapshot to handle
+pointer events without rendering again. The same snapshot works with `hitTestNode`.
+
+```ts
+import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';
+import type { GraphEdgeGeometryFrame } from '@grundyjs/algiviz/graph';
+import { hitTestEdge } from '@grundyjs/algiviz/renderer';
+
+let geometry: GraphEdgeGeometryFrame | undefined;
+const renderer = createGraphRenderer({
+    theme: 'dark',
+    onEdgeGeometry(frame) { geometry = frame; }
+});
+
+function edgeAt(x: number, y: number) {
+    return geometry && hitTestEdge(geometry, { x, y }, { tolerance: 4 });
+}
+```
+
+`GraphEdgeGeometryFrame<E, N>` uses edge data first, node data second.
+It contains `size`, `nodes`, `edges` in paint order and `badges` for callout
+and node caption backgrounds. Each `GraphEdgeGeometry<E>` has `id`, `view`,
+four cubic Bézier points in `curve`, `lineWidth`, triangle vertices in `arrow`
+and `presence`. During a topology transition, the old and new routes may share
+an ID. Inspect `view.edge.from` and `view.edge.to` to distinguish them.
+
+- The renderer delivers a frozen snapshot after painting, following
+  `onNodeGeometry` if both are set. Data stays by reference. A zero-sized target
+  clears the snapshot. A failed paint sends nothing. Without the observer,
+  the renderer skips building the edge snapshot.
+- With a custom `drawEdge`, only successful `drawStroke()` and `drawArrow()`
+  calls contribute. An arrow alone has zero line width. A stroke alone has
+  an empty arrow array. Repeated calls still produce one route. Custom painter
+  primitives and raw drawing are outside the hit geometry.
+
+[Picking rules](renderers.md#picking-graph-edges) ·
+[Canvas and SVG comparison](../test/graph-edge-picking-browser.html)
+
 ## Shared graph drawing in Canvas and SVG
 
 **Since 1.13.0.** Both renderers use the same positions, cubic curves, arrows,

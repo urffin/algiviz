@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.15.0
+
+- Add `onEdgeGeometry` to Canvas and SVG Graph renderers and `hitTestEdge` to
+  `/renderer`. Pick visible strokes and arrowheads in logical coordinates, including
+  loops, parallel edges and both routes of a moving endpoint.
+- Inspect and pin edges in the contraction example with the pointer or keyboard.
+  Follow a redirected edge across playback, seeking and renderer switches.
+- Export `EdgeGeometry` and `EdgeGeometryFrame` from `/graph` and `/renderer`,
+  `GraphEdgeGeometry` and `GraphEdgeGeometryFrame` from `/graph`, and
+  `EdgeHitTestOptions` from `/renderer`. Both hit tests work without the DOM.
+
+[Renderer guide](https://github.com/urffin/algiviz/blob/v1.15.0/docs/renderers.md#picking-graph-edges) ·
+[Release notes](https://github.com/urffin/algiviz/blob/v1.15.0/docs/release-1.15.md).
+
 ## 1.14.0
 
 - Add optional `onNodeGeometry` to Tree and Graph in Canvas and SVG. Each successful draw reports visible nodes in paint order, with logical centers, radii and transition progress expressed as `presence`.

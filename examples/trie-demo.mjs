@@ -1,4 +1,4 @@
-import { createNodeTooltip } from './node-tooltip.mjs';
+import { createGeometryTooltip } from './node-tooltip.mjs';
 import { createTreeRenderer as canvasTree } from '@grundyjs/algiviz/canvas/tree';
 import { createTreeRenderer as svgTree } from '@grundyjs/algiviz/svg/tree';
 import { createRendererSwitch } from '@grundyjs/algiviz/renderer';
@@ -19,7 +19,7 @@ const settings = {
     horizontalGap: 3, levelGap: 1.65,
     colors: { node: '#2c405e', active: '#a66114', result: '#167567' },
     roleColors: { path: '#23675f' },
-    onNodeGeometry: createNodeTooltip(stage, tip, node => node.view.node.data.prefix || '∅')
+    onNodeGeometry: createGeometryTooltip(stage, tip, node => node.view.node.data.prefix || '∅')
 };
 const bitmap = canvasTree(settings), vector = svgTree(settings);
 let view, player;

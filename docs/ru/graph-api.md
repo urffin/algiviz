@@ -365,6 +365,48 @@ const renderer = createGraphRenderer<unknown, Data>({
   исчезла, сбросьте выбор. [Проверки в браузере](../../test/graph-edge-labels-browser.html)
   охватывают переключение и перемотку в обоих режимах воспроизведения.
 
+## Геометрия рёбер
+
+С версии 1.15.0 обе фабрики Graph принимают `onEdgeGeometry`. Сохраните последний снимок,
+чтобы обрабатывать события указателя без повторной отрисовки. Этот же снимок
+подходит для `hitTestNode`.
+
+```ts
+import { createGraphRenderer } from '@grundyjs/algiviz/canvas/graph';
+import type { GraphEdgeGeometryFrame } from '@grundyjs/algiviz/graph';
+import { hitTestEdge } from '@grundyjs/algiviz/renderer';
+
+let geometry: GraphEdgeGeometryFrame | undefined;
+const renderer = createGraphRenderer({
+    theme: 'dark',
+    onEdgeGeometry(frame) { geometry = frame; }
+});
+
+function edgeAt(x: number, y: number) {
+    return geometry && hitTestEdge(geometry, { x, y }, { tolerance: 4 });
+}
+```
+
+В `GraphEdgeGeometryFrame<E, N>` первый параметр задаёт данные ребра, второй —
+вершины. Снимок содержит `size`, `nodes`, маршруты `edges` в порядке рисования
+и прямоугольники `badges` для фона выносок и подписей вершин. У каждого
+`GraphEdgeGeometry<E>` есть `id`, `view`, четыре точки кубической кривой Безье
+в `curve`, толщина `lineWidth`, вершины треугольника `arrow` и степень появления
+`presence`. При смене конца ребра старый и новый маршруты могут иметь общий ID.
+Различайте их по `view.edge.from` и `view.edge.to`.
+
+- После отрисовки рендерер передаёт неизменяемый снимок. Если заданы оба
+  колбэка, первым вызывается `onNodeGeometry`. Данные передаются по ссылке.
+  При нулевом размере снимок пуст. При ошибке рисования колбэки не вызываются.
+  Без `onEdgeGeometry` снимок рёбер не создаётся.
+- В своём `drawEdge` учитываются только успешные вызовы `drawStroke()`
+  и `drawArrow()`. У отдельной стрелки толщина линии равна нулю, у линии
+  без стрелки массив `arrow` пуст. Повторные вызовы дают один маршрут.
+  Произвольные фигуры через `painter` или `painter.raw` в снимок не входят.
+
+[Правила выбора](renderers.md#поиск-ребра-graph-по-точке) ·
+[Сравнение Canvas и SVG](../../test/graph-edge-picking-browser.html)
+
 ## Общая отрисовка графа в Canvas и SVG
 
 **С версии 1.13.0.** Оба рендерера используют общий расчёт координат,

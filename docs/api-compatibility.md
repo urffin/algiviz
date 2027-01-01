@@ -5,14 +5,14 @@
 The 1.x policy protects public types, errors, environments and behavior across all 22 entries.
 Since 1.13.0, existing Canvas Tree `drawNode` and Graph `drawEdge` callbacks keep `ctx`.
 New callbacks inferred by the factories have a required `painter`.
-Version 1.14.0 adds the optional `onNodeGeometry` callback and `hitTestNode`.
-Omitting the callback preserves drawing behavior and skips the geometry snapshot.
-[Renderer guide](renderers.md) · [Release notes](release-1.14.md).
+Version 1.15.0 adds the optional Graph callback `onEdgeGeometry` and `hitTestEdge`.
+Omitting the callback preserves drawing behavior and skips the edge snapshot.
+[Renderer guide](renderers.md) · [Release notes](release-1.15.md).
 
 ## Public surface
 
-Only the export map defines public paths. Version 1.14.0 has **22 entries,
-42 runtime exports, 287 type-only exports and 212 distinct type names**.
+Only the export map defines public paths. Version 1.15.0 has **22 entries,
+43 runtime exports, 294 type-only exports and 217 distinct type names**.
 The 1.0.0 baseline had 8 / 21 / 69 / 57. Shared names count once per path.
 Classes count as runtime exports. [Inventory](current-api.md).
 
@@ -26,7 +26,7 @@ Classes count as runtime exports. [Inventory](current-api.md).
 | `/player` | `Player` | 5 |
 | `/worker` | `WorkerSourceError`, `createWorkerSourceFactory` | 17 |
 | `/worker/runtime` | `exposeWorkerSource` | 15 |
-| `/graph` | `createDynamicGraphTrace`, `createGraphTrace`, `graphScene` | 43 |
+| `/graph` | `createDynamicGraphTrace`, `createGraphTrace`, `graphScene` | 47 |
 | `/canvas/graph` | `createGraphRenderer` | 13 |
 | `/tree` | `createTreeTrace`, `treeScene` | 41 |
 | `/canvas/tree` | `createTreeRenderer` | 10 |
@@ -34,7 +34,7 @@ Classes count as runtime exports. [Inventory](current-api.md).
 | `/canvas/grid` | `createGridRenderer` | 5 |
 | `/list` | `createListTrace`, `listScene` | 25 |
 | `/canvas/list` | `createListRenderer` | 5 |
-| `/renderer` | `createRendererSwitch`, `hitTestNode` | 9 |
+| `/renderer` | `createRendererSwitch`, `hitTestNode`, `hitTestEdge` | 12 |
 | `/svg` | `createArrayRenderer` | 7 |
 | `/svg/grid` | `createGridRenderer` | 5 |
 | `/svg/list` | `createListRenderer` | 5 |
@@ -155,7 +155,7 @@ does not make their active browser operations available in Node.
 | `/canvas` | ES2022 + DOM | Canvas 2D, bitmap pixels by default or explicit logical dimensions |
 | `/canvas/graph`, `/canvas/tree`, `/canvas/grid`, `/canvas/list` | ES2022 + DOM | Canvas 2D host; explicit logical size and caller-owned bitmap/CSS sizing |
 | `/svg`, `/svg/graph`, `/svg/tree`, `/svg/grid`, `/svg/list` | ES2022 + DOM | SVG DOM with optional Canvas 2D text metrics |
-| `/renderer` | ES2022 for shared types and hit testing, DOM for native targets | `hitTestNode` runs without a DOM. The switch requires a browser window and DOM, Canvas 2D and SVG |
+| `/renderer` | ES2022 for shared types and hit testing, DOM for native targets | `hitTestNode` and `hitTestEdge` run without a DOM. The switch requires a browser window and DOM, Canvas 2D and SVG |
 | `/canvas/viewport`, `/player` | ES2022 + DOM | Browser DOM/window and the documented measurement/scheduling APIs; creation/mounting is explicit |
 | `/worker` | ES2022 + DOM; browser-Worker host use with WebWorker types also documented | Dedicated module Worker host, native clone/transfer facilities; lazy exclusive Worker ownership |
 | `/worker/runtime` | ES2022 + WebWorker, checked separately from DOM | Explicit dedicated Worker endpoint installation and compatible source factory |

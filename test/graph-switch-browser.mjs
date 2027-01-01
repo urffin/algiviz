@@ -29,6 +29,15 @@ export async function checkContraction(check) {
         input.dispatchEvent(new view.Event('input', { bubbles: true }));
     };
     const canvas = find('canvas'), svg = find('.stage svg');
+    const stage = find('.stage'), tip = find('#tip');
+    const key = key => stage.dispatchEvent(new view.KeyboardEvent('keydown', { key, cancelable: true }));
+    const pin = point => stage.dispatchEvent(new view.MouseEvent('click', point));
+    const shows = text => !tip.hidden && tip.textContent === text;
+    function midpoint(id, index = 0) {
+        const path = svg.querySelectorAll('[data-edge="' + id + '"] path')[index];
+        const point = path.getPointAtLength(path.getTotalLength() / 2).matrixTransform(path.getScreenCTM());
+        return { clientX: point.x, clientY: point.y };
+    }
     for (const width of [960, 390]) {
         iframe.width = String(width);
         await tick(); await tick();
@@ -63,25 +72,51 @@ export async function checkContraction(check) {
                 svg.querySelectorAll('text').length === 8, label + 'ring, dashed edges and labels');
             check(svg.querySelector('[data-edge="AB"] > title')?.textContent === 'Active edge AB', label + 'painter.raw tooltip');
             check(svg.querySelectorAll('[data-edge="AB"] polygon').length === 1, label + 'painter.polygon marks AB');
+            const bc = midpoint('BC');
+            change('canvas');
+            stage.dispatchEvent(new view.PointerEvent('pointermove', { ...bc, pointerType: 'mouse' }));
+            check(shows('Edge BC · C–B'), label + 'Canvas edge hover');
+            pin(bc);
+            stage.dispatchEvent(new view.PointerEvent('pointerleave'));
+            change('svg');
+            check(shows('Edge BC · C–B'), label + 'edge pin survives switch');
             const before = svg.viewBox.baseVal.width;
             iframe.width = String(width - 150);
             for (let i = 0; i < 8 && svg.viewBox.baseVal.width === before; i++) await tick();
             check(svg.viewBox.baseVal.width < before && svg.querySelector('[data-edge="AB"] polygon'), label + 'resize selected edge');
+            const bounds = tip.getBoundingClientRect(), route = svg.querySelector('[data-edge="BC"] path');
+            const anchor = new view.DOMPoint(bounds.left + bounds.width / 2 + parseFloat(tip.style.getPropertyValue('--tip-offset')),
+                bounds.bottom + 8).matrixTransform(route.getScreenCTM().inverse());
+            // BC is still straight before the edit.
+            const start = route.getPointAtLength(0);
+            const expected = route.getPointAtLength(Math.hypot(anchor.x - start.x, anchor.y - start.y));
+            check(shows('Edge BC · C–B') && Math.hypot(anchor.x - expected.x, anchor.y - expected.y) < 2,
+                label + 'pinned tooltip tracks resized route');
             iframe.width = String(width);
             for (let i = 0; i < 8 && svg.viewBox.baseVal.width !== before; i++) await tick();
             check(svg.innerHTML === selection, label + 'resize restores selected SVG');
             click('next');
+            check(shows('Edge BC · C–A'), label + 'pin follows redirected ID');
+            const ac = [...svg.querySelectorAll('text')].find(text => text.textContent === 'AC');
+            check(tip.getBoundingClientRect().bottom < ac.getBoundingClientRect().top, label + 'BC tooltip leaves AC visible');
             check(!svg.querySelector('polygon'), label + 'removed marker');
             const edited = svg.innerHTML;
             check(!svg.querySelector('[data-node="B"], [data-edge="AB"]') && svg.querySelectorAll('[data-edge]').length === 3,
                 label + 'removed B and AB');
             change('canvas');
             click('previous');
+            check(shows('Edge BC · C–B'), label + 'pin follows rewind on Canvas');
             check(canvas.toDataURL() === selected, label + 'rewind restores selected bitmap');
             change('svg');
             check(svg.innerHTML === selection, label + 'rewind restores exact SVG');
             click('next');
             check(svg.innerHTML === edited, label + 'replay restores both redirected routes');
+            pin(midpoint('AC'));
+            check(shows('Edge AC · A–C'), label + 'select parallel AC');
+            pin(midpoint('BC'));
+            check(shows('Edge BC · C–A'), label + 'select parallel BC');
+            pin(midpoint('BC'));
+            check(tip.hidden, label + 'second click clears pin');
             click('next');
             check(svg.querySelector('[data-node="A"][fill="#34d399"]') &&
                 svg.querySelectorAll('[data-edge] path[stroke="#34d399"]').length === 2, label + 'result during final hold');
@@ -90,6 +125,21 @@ export async function checkContraction(check) {
             if (mode === 'history') {
                 seek(1.5);
                 const half = svg.innerHTML;
+                pin(midpoint('BC'));
+                check(shows('Edge BC · C–B · 50%'), label + 'select old route');
+                pin(midpoint('BC', 1));
+                check(shows('Edge BC · C–A · 50%'), label + 'select new route with same ID');
+                change('canvas');
+                seek(1.25);
+                check(shows('Edge BC · C–A · 25%'), label + 'keep selected route through seek and switch');
+                key('ArrowUp');
+                check(shows('Edge BC · C–B · 75%'), label + 'keyboard reaches old route');
+                key('ArrowDown');
+                check(shows('Edge BC · C–A · 25%'), label + 'keyboard reaches new route');
+                key('Escape');
+                check(tip.hidden, label + 'Escape clears edge');
+                seek(1.5);
+                change('svg');
                 check(svg.querySelectorAll('[data-edge][opacity="0.5"]').length === 5 &&
                     svg.querySelector('[data-edge="AB"][opacity="0.5"] polygon') &&
                     svg.querySelector('[data-node="B"][opacity="0.5"]'), label + 'mid-contraction fade');
@@ -107,11 +157,20 @@ export async function checkContraction(check) {
             change('svg');
             check(svg.querySelectorAll('[data-node]').length === 4 && find('#status').textContent.startsWith('Start'),
                 label + 'restart');
+            key('ArrowRight');
+            check(shows('Vertex A'), label + 'keyboard vertex');
+            key('ArrowDown');
+            check(shows('Edge AB · A–B'), label + 'keyboard switches to edge');
+            click('next');
+            click('next');
+            check(tip.hidden, label + 'removed edge clears pin');
+            click('restart');
+            check(tip.hidden, label + 'no stale pin on restart');
             change('canvas');
 
             // Optional entry adds B, then the original contraction removes it.
             find('#show-entry').click();
-            const stage = find('.stage'), tip = find('#tip'), session = find('.algiviz-player');
+            const session = find('.algiviz-player');
             const nodeB = () => svg.querySelector('[data-node="B"]');
             const position = () => {
                 const rect = nodeB().querySelector('circle').getBoundingClientRect();

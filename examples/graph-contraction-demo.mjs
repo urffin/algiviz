@@ -1,5 +1,5 @@
 import { drawMarkedEdge } from './edge-marker.mjs';
-import { createNodeTooltip } from './node-tooltip.mjs';
+import { createGeometryTooltip } from './node-tooltip.mjs';
 import { mapFrame } from '@grundyjs/algiviz/playback';
 import { createGraphRenderer as createSvgGraph } from '@grundyjs/algiviz/svg/graph';
 import { createGraphRenderer as createCanvasGraph } from '@grundyjs/algiviz/canvas/graph';
@@ -18,8 +18,11 @@ const showEntry = document.querySelector('#show-entry');
 const settings = {
     theme: 'dark', topologyTransitions: true, nodeRadius: 19,
     edgeLabels: { placement: 'auto', fallback: 'callout' },
-    onNodeGeometry: createNodeTooltip(stage, stage.querySelector('#tip'), ({ id, presence }) =>
-        presence === 1 ? 'Vertex ' + id : id + ' · ' + Math.round(presence * 100) + '%'),
+    onEdgeGeometry: createGeometryTooltip(stage, stage.querySelector('#tip'), ({ id, view, presence }) => {
+        const fade = presence === 1 ? '' : ' · ' + Math.round(presence * 100) + '%';
+        if (!view.edge) return (fade ? id : 'Vertex ' + id) + fade;
+        return 'Edge ' + id + ' · ' + view.edge.from + '–' + view.edge.to + fade;
+    }),
     drawNode({ painter, view, center, radius, drawDefault }) {
         drawDefault();
         if (view.node.id === 'A' && radius > 4) painter.circle({

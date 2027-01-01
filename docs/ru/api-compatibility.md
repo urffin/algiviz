@@ -5,14 +5,14 @@
 Политика 1.x защищает публичные типы, ошибки, окружения и поведение всех 22 точек входа.
 С 1.13.0 прежние Canvas-колбэки `drawNode` дерева и `drawEdge` графа сохраняют `ctx`.
 В новых колбэках, типы которых выводит фабрика, `painter` обязателен.
-В 1.14.0 добавлены необязательный колбэк `onNodeGeometry` и функция `hitTestNode`.
-Без колбэка рендереры сохраняют прежнюю отрисовку и не создают снимок геометрии.
-[Руководство](renderers.md) · [Заметки к выпуску](release-1.14.md).
+В 1.15.0 добавлены необязательный колбэк графа `onEdgeGeometry` и функция `hitTestEdge`.
+Без колбэка рендереры сохраняют прежнюю отрисовку и не создают снимок рёбер.
+[Руководство](renderers.md) · [Заметки к выпуску](release-1.15.md).
 
 ## Публичная поверхность
 
-Публичные пути определяет поле `exports`. В версии 1.14.0 **22 точки входа,
-42 экспорта времени выполнения, 287 экспортов типов и 212 различных имён типов**.
+Публичные пути определяет поле `exports`. В версии 1.15.0 **22 точки входа,
+43 экспорта времени выполнения, 294 экспорта типов и 217 различных имён типов**.
 Для 1.0.0 эти числа составляли 8 / 21 / 69 / 57. Общие имена считаются по каждому пути,
 классы учитываются как экспорты времени выполнения. [Карта API](current-api.md).
 
@@ -26,7 +26,7 @@
 | `/player` | `Player` | 5 |
 | `/worker` | `WorkerSourceError`, `createWorkerSourceFactory` | 17 |
 | `/worker/runtime` | `exposeWorkerSource` | 15 |
-| `/graph` | `createDynamicGraphTrace`, `createGraphTrace`, `graphScene` | 43 |
+| `/graph` | `createDynamicGraphTrace`, `createGraphTrace`, `graphScene` | 47 |
 | `/canvas/graph` | `createGraphRenderer` | 13 |
 | `/tree` | `createTreeTrace`, `treeScene` | 41 |
 | `/canvas/tree` | `createTreeRenderer` | 10 |
@@ -34,7 +34,7 @@
 | `/canvas/grid` | `createGridRenderer` | 5 |
 | `/list` | `createListTrace`, `listScene` | 25 |
 | `/canvas/list` | `createListRenderer` | 5 |
-| `/renderer` | `createRendererSwitch`, `hitTestNode` | 9 |
+| `/renderer` | `createRendererSwitch`, `hitTestNode`, `hitTestEdge` | 12 |
 | `/svg` | `createArrayRenderer` | 7 |
 | `/svg/grid` | `createGridRenderer` | 5 |
 | `/svg/list` | `createListRenderer` | 5 |
@@ -153,7 +153,7 @@ DOM/Worker globals и без выделения внешних ресурсов 
 | `/canvas` | ES2022 + DOM | Canvas 2D, пиксели буфера по умолчанию или явные логические размеры |
 | `/canvas/graph`, `/canvas/tree`, `/canvas/grid`, `/canvas/list` | ES2022 + DOM | Canvas 2D host; явный logical size, bitmap/CSS-размеры принадлежат приложению |
 | `/svg`, `/svg/graph`, `/svg/tree`, `/svg/grid`, `/svg/list` | ES2022 + DOM | SVG DOM, метрики текста Canvas 2D необязательны |
-| `/renderer` | ES2022 для общих типов и поиска узла, DOM для типов Canvas и SVG | `hitTestNode` работает без DOM. Переключателю нужны окно браузера, DOM, Canvas 2D и SVG |
+| `/renderer` | ES2022 для общих типов и поиска узлов и рёбер, DOM для типов Canvas и SVG | `hitTestNode` и `hitTestEdge` работают без DOM. Переключателю нужны окно браузера, DOM, Canvas 2D и SVG |
 | `/canvas/viewport`, `/player` | ES2022 + DOM | Browser DOM/window и описанные measurement/scheduling API, явные создание/монтаж |
 | `/worker` | ES2022 + DOM; browser-Worker host с WebWorker types также описан | Dedicated module Worker host, native clone/transfer, ленивое эксклюзивное владение |
 | `/worker/runtime` | ES2022 + WebWorker, отдельно от DOM | Явная установка dedicated Worker endpoint и совместимая source factory |

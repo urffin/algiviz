@@ -8,7 +8,7 @@ import { graphGeometry, type GraphEdgePaint, type GraphNodePaint } from "./geome
 import { graphCaptions, graphEdgeLabels, type GraphTextContext, type EdgeLabelPaint } from "./captions.js";
 import type {
     GraphPalette, GraphRenderSize, GraphNodeDrawer, GraphEdgeDrawer, GraphEdgeBender,
-    GraphEdgeStrokeOptions, GraphRingOptions, GraphRendererOptions
+    GraphEdgeStrokeOptions, GraphRingOptions, GraphRendererOptions, GraphEdgeGeometry, GraphEdgeGeometryFrame
 } from "./drawing.js";
 
 type Edge = GraphEdgePaint & { color: string; text: string; lineWidth: number };
@@ -20,6 +20,7 @@ interface GraphPlan<Raw, Legacy> {
     edges: Edge[];
     nodes: Node[];
     drawEdge: GraphEdgeDrawer<unknown, Raw, Legacy> | undefined;
+    recordEdge: ((edge: Edge, stroke: boolean, arrow: boolean) => void) | undefined;
     drawNode: GraphNodeDrawer<unknown, Raw> | undefined;
     measure(ctx: GraphTextContext): {
         labels: ReadonlyMap<Edge, EdgeLabelPaint> | undefined;
@@ -52,6 +53,27 @@ function freezeRoute(edge: GraphEdgePaint) {
     Object.freeze(edge.arrow);
 }
 
+/** Allocated only for an edge observer. Never retain the target or text metrics. */
+function collectEdges() {
+    type Badge = GraphEdgeGeometryFrame["badges"][number];
+    const edges: GraphEdgeGeometry[] = [], badges: Badge[] = [];
+    return {
+        recordEdge(edge: Edge, stroke: boolean, arrow: boolean) {
+            if (edge.presence <= 0 || (!stroke && !(arrow && edge.arrow.length))) return;
+            if (!Object.isFrozen(edge.curve)) freezeRoute(edge);
+            edges.push(Object.freeze({
+                id: edge.view.edge.id, view: edge.view, curve: edge.curve,
+                arrow: arrow ? edge.arrow : Object.freeze([]),
+                lineWidth: stroke ? edge.lineWidth : 0, presence: edge.presence
+            }));
+        },
+        badge({ left, top, right, bottom }: Badge) {
+            badges.push(Object.freeze({ left, top, right, bottom }));
+        },
+        edges, badges
+    };
+}
+
 const palettes: Readonly<Record<"light" | "dark", GraphPalette>> = {
     dark: { background: "#101827", text: "#f1f5f9", node: "#334155", edge: "#94a3b8",
         active: "#fbbf24", visited: "#64748b", queued: "#a78bfa", result: "#34d399" },
@@ -67,7 +89,7 @@ export function dimension(value: unknown): number {
 export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: unknown,
     paint: (surface: Surface, size: GraphRenderSize, prepare: () => GraphPlan<Raw, Legacy>) => void) {
     const fields = record(options, ["theme", "colors", "roleColors", "nodeCaptions", "edgeLabels",
-        "drawEdge", "drawNode", "edgeBend", "nodeRadius", "onNodeGeometry"], ["theme"]);
+        "drawEdge", "drawNode", "edgeBend", "nodeRadius", "onNodeGeometry", "onEdgeGeometry"], ["theme"]);
     if (fields.theme !== "light" && fields.theme !== "dark") throw new TypeError("Graph renderer theme must be light or dark");
     const colors = { ...palettes[fields.theme] }, keys = Object.keys(colors) as (keyof GraphPalette)[];
     if (fields.colors !== undefined) {
@@ -105,6 +127,8 @@ export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: 
     const topologyTransitions = topology?.value === true;
     if (fields.onNodeGeometry !== undefined && typeof fields.onNodeGeometry !== "function") throw new TypeError("Graph onNodeGeometry must be a function");
     const onNodeGeometry = fields.onNodeGeometry as GraphRendererOptions["onNodeGeometry"];
+    if (fields.onEdgeGeometry !== undefined && typeof fields.onEdgeGeometry !== "function") throw new TypeError("Graph onEdgeGeometry must be a function");
+    const onEdgeGeometry = fields.onEdgeGeometry as GraphRendererOptions["onEdgeGeometry"];
     if (fields.drawEdge !== undefined && typeof fields.drawEdge !== "function") throw new TypeError("Graph drawEdge must be a function");
     const drawEdge = fields.drawEdge as GraphEdgeDrawer<unknown, Raw, Legacy> | undefined;
     if (fields.drawNode !== undefined && typeof fields.drawNode !== "function") throw new TypeError("Graph drawNode must be a function");
@@ -144,6 +168,7 @@ export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: 
                 }
                 const previous = endpoint(frame.previous), current = endpoint(frame.current);
                 const logical = { width, height };
+                const routes = onEdgeGeometry ? collectEdges() : undefined;
                 let prepared: ReturnType<typeof graphGeometry> | undefined;
                 paint(surface, logical, () => {
                     const scene = createSceneFrame({ previous, current, progress, stepIndex: 0, event: undefined });
@@ -157,6 +182,7 @@ export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: 
                     if (drawNode) for (const node of nodes) Object.freeze(node.point);
                     return {
                         colors, topologyTransitions, nodes, edges, radius: geometry.radius, drawNode, drawEdge,
+                        recordEdge: routes?.recordEdge,
                         measure(ctx) {
                             const labels = edgeLabelSide === undefined ? undefined
                                 : graphEdgeLabels(ctx, nodes, edges, geometry.radius, width, height, edgeLabelSide, edgeLabelCallouts);
@@ -165,11 +191,21 @@ export function createGraphRendererFor<Surface, Raw, Legacy = unknown>(options: 
                                 if (label?.leader) return { ...edge, label, callout: label };
                                 return label ? { ...edge, label } : { ...edge, text: "" };
                             }), geometry.radius, width, height);
+                            if (routes) {
+                                if (labels) for (const label of labels.values()) if (label.leader) routes.badge(label);
+                                for (const caption of captions) routes.badge(caption);
+                            }
                             return { labels, captions };
                         }
                     };
                 });
-                onNodeGeometry?.(nodeSnapshot(logical, prepared));
+                if (onNodeGeometry || routes) {
+                    const snapshot = nodeSnapshot(logical, prepared);
+                    onNodeGeometry?.(snapshot);
+                    if (routes) onEdgeGeometry?.(Object.freeze({
+                        ...snapshot, edges: Object.freeze(routes.edges), badges: Object.freeze(routes.badges)
+                    }));
+                }
                 cache = next;
             } finally { busy = false; }
         }

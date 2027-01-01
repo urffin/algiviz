@@ -302,6 +302,12 @@ to introduce B in a separate edit. The generator retains all four steps
 the slider. Its [tooltip](graph-api.md#node-geometry) follows B
 until it disappears. Rewind to select it again.
 
+Click or tap the dashed line BC to pin its [edge tooltip](renderers.md#picking-graph-edges).
+The cyan dot tracks the chosen route. Halfway through the edit,
+you can pick C–B and C–A separately. Once one route disappears, the pin follows
+the other route with ID BC. Removing AB clears a pin on AB. With the graph
+focused, use ↑ and ↓ for routes, ← and → for vertices, and Escape to clear.
+
 ## Kruskal’s minimum spanning tree
 
 After building the repository and starting the local HTTP server, open

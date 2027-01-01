@@ -167,11 +167,12 @@ try {
     execFileSync(process.execPath, ["--unhandled-rejections=strict", "--test",
         join(workspace, "graph.test.mjs"), join(workspace, "graph-dynamic.test.mjs")], { cwd: workspace, stdio: "inherit" });
     for (const name of ["graph-captions.test.mjs", "graph-canvas.test.mjs", "graph-canvas-context.mjs", "graph-canvas-fixtures.mjs",
-        "graph-topology-canvas.test.mjs", "graph-topology-fixture.mjs", "graph-edge-labels.test.mjs", "graph-edge-label-fixtures.mjs"])
+        "graph-topology-canvas.test.mjs", "graph-topology-fixture.mjs", "graph-edge-labels.test.mjs", "graph-edge-label-fixtures.mjs",
+        "graph-edge-picking.mjs", "graph-edge-picking.test.mjs"])
         await copyFile(join(root, "test", name), join(workspace, name));
     execFileSync(process.execPath, ["--unhandled-rejections=strict", "--test", join(workspace, "graph-canvas.test.mjs"),
         join(workspace, "graph-captions.test.mjs"), join(workspace, "graph-topology-canvas.test.mjs"),
-        join(workspace, "graph-edge-labels.test.mjs")], { cwd: workspace, stdio: "inherit" });
+        join(workspace, "graph-edge-labels.test.mjs"), join(workspace, "graph-edge-picking.test.mjs")], { cwd: workspace, stdio: "inherit" });
     for (const name of ["tree-canvas.test.mjs", "tree-canvas-playback.test.mjs", "tree-canvas-context.mjs", "tree-canvas-fixtures.mjs", "tree-slot-bounds.test.mjs", "tree-slot-fixtures.mjs", "tree-slot-oracle.mjs"])
         await copyFile(join(root, "test", name), join(workspace, name));
     execFileSync(process.execPath, ["--test", join(workspace, "tree-canvas.test.mjs"), join(workspace, "tree-canvas-playback.test.mjs"), join(workspace, "tree-slot-bounds.test.mjs")], { cwd: workspace, stdio: "inherit" });

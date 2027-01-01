@@ -1,5 +1,5 @@
 import {
-    createRendererSwitch, hitTestNode, type Renderer, type RendererSwitchOptions,
+    createRendererSwitch, hitTestNode, hitTestEdge, type Renderer, type RendererSwitchOptions,
     type CanvasRenderer, type SvgRenderer, type RenderSize, type Backend,
     type NodeGeometryFrame, type NodeGeometry
 } from '@grundyjs/algiviz/renderer';
@@ -7,7 +7,7 @@ import type { ArrayFrame } from '@grundyjs/algiviz/array';
 import type { GridFrame } from '@grundyjs/algiviz/grid';
 import type { TreeFrame, TreeNodeView, TreeNodeGeometry } from '@grundyjs/algiviz/tree';
 import type { ListFrame } from '@grundyjs/algiviz/list';
-import type { GraphFrame, GraphNodeView, GraphNodeGeometry } from '@grundyjs/algiviz/graph';
+import type { GraphFrame, GraphNodeView, GraphNodeGeometry, GraphEdgeGeometry, GraphEdgeGeometryFrame } from '@grundyjs/algiviz/graph';
 import { createArrayRenderer as canvasArray, createSortRenderer } from '@grundyjs/algiviz/canvas';
 import { createArrayRenderer as svgArray } from '@grundyjs/algiviz/svg';
 import { createGridRenderer as canvasGrid } from '@grundyjs/algiviz/canvas/grid';
@@ -90,6 +90,28 @@ export function checkGraphGeometry(ctx: CanvasRenderingContext2D, svg: SVGSVGEle
         onNodeGeometry({ nodes }) { nodes[0]?.view.node.data?.toFixed(); },
         drawEdge({ view }) { view.edge.data?.toUpperCase(); }
     }).render(svg, frame, size);
+}
+
+export function checkGraphEdges(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, frame: GraphFrame<number, string>) {
+    function inspect(snapshot: GraphEdgeGeometryFrame<string, number>) {
+        const point = { x: 2, y: 5 };
+        const edge: GraphEdgeGeometry<string> | undefined = hitTestEdge(snapshot, point, { tolerance: 4, arrows: false });
+        edge?.view.edge.data?.toUpperCase();
+        hitTestNode(snapshot, point)?.view.node.data?.toFixed();
+        // @ts-expect-error All curve coordinates are immutable.
+        if (edge) edge.curve[0].x = 0;
+        // @ts-expect-error The hit can be absent.
+        const required: GraphEdgeGeometry<string> = hitTestEdge(snapshot, point);
+    }
+    const options = { theme: 'dark', onEdgeGeometry: inspect } as const;
+    const bitmap = canvasGraph(options), vector = svgGraph(options);
+    const size = { width: 320, height: 240 };
+    bitmap.render(ctx, frame, size);
+    vector.render(svg, frame, size);
+    // @ts-expect-error An edge observer constrains the edge payload.
+    bitmap.render(ctx, null as unknown as GraphFrame<number, boolean>, size);
+    // @ts-expect-error Nodes in the edge snapshot also retain their payload types.
+    vector.render(svg, null as unknown as GraphFrame<string, string>, size);
 }
 
 // 1.12.1 consumers can supply a renderer double and invoke Canvas callbacks themselves.

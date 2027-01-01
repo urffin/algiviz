@@ -20,7 +20,7 @@ export const createGraphRenderer: Shared.GraphFactory<SVGSVGElement, SVGGElement
             svg.replaceChildren();
             return;
         }
-        const { edges, nodes, radius, colors, drawEdge, drawNode, measure } = prepare();
+        const { edges, nodes, radius, colors, drawEdge, drawNode, measure, recordEdge } = prepare();
         const context = contextFor(svg.ownerDocument);
         if (context) {
             context.textAlign = "center";
@@ -50,21 +50,24 @@ export const createGraphRenderer: Shared.GraphFactory<SVGSVGElement, SVGGElement
                 fill: colors.background, opacity: box.presence }, body);
             text(box.text, box.x, box.y, box.presence);
         }
-        for (const { view, curve, arrow, color, presence, lineWidth, text: value, label: point } of edges) {
+        for (const edge of edges) {
+            const { view, curve, arrow, color, presence, lineWidth, text: value, label: point } = edge;
             if (presence <= 0) continue;
             const group = add("g", { "data-edge": view.edge.id, opacity: presence, fill: color }, body);
             const [a, b, c, d] = curve;
-            let active = true;
+            let active = true, stroked = false, arrowDrawn = false;
             function drawStroke(options?: Shared.GraphEdgeStrokeOptions) {
                 assertActive(active);
                 const dash = dashPattern(options);
                 const path = add("path", { d: `M${a.x} ${a.y}C${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}`, fill: "none",
                     stroke: color, "stroke-width": lineWidth }, group);
                 if (dash.some(Boolean)) path.setAttribute("stroke-dasharray", dash.join(" "));
+                stroked = true;
             }
             function drawArrow() {
                 assertActive(active);
                 if (arrow.length) add("polygon", { points: arrow.map(p => p.x + "," + p.y).join(" "), fill: color }, group);
+                arrowDrawn = true;
             }
             if (drawEdge) {
                 try { drawEdge({ painter: svgPainter(add, group, () => assertActive(active)), view, curve, arrow, drawStroke, drawArrow }); }
@@ -73,6 +76,7 @@ export const createGraphRenderer: Shared.GraphFactory<SVGSVGElement, SVGGElement
                 drawStroke();
                 drawArrow();
             }
+            recordEdge?.(edge, stroked, arrowDrawn);
             if (!labels && value) text(value, point.x, point.y, presence);
         }
         if (labels) {

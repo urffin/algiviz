@@ -1,4 +1,4 @@
-import type { NodeGeometry, NodeGeometryFrame, RenderSize } from "../renderer/types.js";
+import type { EdgeGeometry, EdgeGeometryFrame, NodeGeometry, NodeGeometryFrame, RenderSize } from "../renderer/types.js";
 import type { NodeDrawing, EdgeDrawing } from "../drawing/index.js";
 import type { Frame } from "../playback/types.js";
 import type { GraphNodeView, GraphEdgeView, GraphSnapshot } from "./types.js";
@@ -34,6 +34,8 @@ export type GraphEdgeDrawContext<E = unknown, Raw = unknown, Legacy = unknown> =
 export type GraphEdgeDrawer<E = unknown, Raw = unknown, Legacy = unknown> = (this: void, drawing: GraphEdgeDrawContext<E, Raw, Legacy>) => void;
 export type GraphEdgeBender<E = unknown> = (this: void, view: GraphEdgeView<E>) => number | undefined;
 export type GraphNodeGeometry<N = unknown> = NodeGeometry<GraphNodeView<N>>;
+export type GraphEdgeGeometry<E = unknown> = EdgeGeometry<GraphEdgeView<E>>;
+export type GraphEdgeGeometryFrame<E = unknown, N = unknown> = EdgeGeometryFrame<GraphEdgeView<E>, GraphNodeView<N>>;
 export interface GraphRendererOptions<E = unknown, N = unknown, Raw = unknown, Legacy = unknown> {
     readonly theme: "light" | "dark";
     readonly colors?: { readonly [K in keyof GraphPalette]?: string | undefined } | undefined;
@@ -47,6 +49,8 @@ export interface GraphRendererOptions<E = unknown, N = unknown, Raw = unknown, L
     readonly topologyTransitions?: boolean | undefined;
     /** Called once after painting, including an empty snapshot for a zero-sized target. */
     readonly onNodeGeometry?: ((this: void, frame: NodeGeometryFrame<GraphNodeView<N>>) => void) | undefined;
+    /** Called after painting with the visible stock strokes, arrowheads and occluders. */
+    readonly onEdgeGeometry?: ((this: void, frame: GraphEdgeGeometryFrame<E, N>) => void) | undefined;
     readonly drawNode?: GraphNodeDrawer<N, Raw> | undefined;
     readonly drawEdge?: GraphEdgeDrawer<E, Raw, Legacy> | undefined;
     readonly edgeBend?: GraphEdgeBender<E> | undefined;
@@ -63,6 +67,7 @@ export interface DataRenderer<Surface, E, N> {
 export interface GraphFactory<Surface, Raw, Legacy = unknown> {
     (options: GraphRendererOptions<unknown, unknown, Raw, Legacy> & {
         readonly onNodeGeometry?: undefined;
+        readonly onEdgeGeometry?: undefined;
         readonly drawNode?: undefined;
         readonly drawEdge?: undefined;
         readonly edgeBend?: undefined;
